@@ -158,10 +158,20 @@ group with `uv sync --frozen`.
 | --- | --- |
 | `uv run st project.setup` | Install the locked development dependencies |
 | `uv run st project.test` | Run application checks without printing |
+| `uv run st bridge.start` | Start the local development server in the foreground |
+| `uv run st bridge.start --force` | Stop an existing bridge on the selected port and start a replacement |
 | `uv build` | Build an installable wheel and source distribution |
 
-Use `uv run st --list` for project tasks. Printer and service operations are
-provided by `nelko-bridge`.
+Use `uv run st --list` for project tasks. The development server task wraps the
+installed CLI and supports `--host`, `--port` (default 8765), and `--state-file`.
+`--force` sends SIGTERM only to this user's recognized Nelko bridge processes
+listening on that port, waits up to five seconds for them to exit, then starts
+the replacement. It refuses to stop unrelated processes or start a replacement
+if the port is still occupied. Force start requires `lsof` (included on macOS;
+Ubuntu/Debian: `sudo apt-get install lsof`). Stop the foreground server with Ctrl-C.
+
+Printer operations and Linux service management are provided by `nelko-bridge`.
+For a systemd-managed server, use `nelko-bridge service restart`.
 
 The BLE transport uses Bleak: CoreBluetooth on macOS and BlueZ/D-Bus on Linux.
 Text and image rasterization use Pillow. All
