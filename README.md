@@ -16,15 +16,16 @@ Requires Python 3.11+, Git, and [uv](https://docs.astral.sh/uv/).
 
 ```sh
 cd nelko-local-bridge
-uv sync --frozen
-uv run st bridge.start
+uv sync --frozen --no-dev
+source .venv/bin/activate
+nelko-bridge start
 ```
 
 The terminal shows a Mac link and a LAN link with the Mac's IP address. Open the
 LAN link on the iPhone. The fragment in that link gives access to printing; keep
 the link private. Safari remembers it on that device. Bookmark the full link.
 Stop the bridge with Ctrl-C. It does not install a background service.
-After the first `uv sync`, you can also double-click `Start Labels.command` to
+After installing the application, you can also double-click `Start Labels.command` to
 run it in Terminal. If another copy is running, stop that copy first.
 
 1. Turn the P21 on. Fully close the Nelko app so it releases Bluetooth.
@@ -44,12 +45,14 @@ Bluetooth LE interface may not advertise while a Bluetooth Classic connection
 is active. A blue indicator can mean a Bluetooth link is already open. If closing
 the Nelko app does not release it, temporarily switch Bluetooth off in iPhone
 Settings, then restart the printer. Wi-Fi can stay on for browser printing.
-The selected printer is remembered in the ignored `.local-state.json`.
-Use **Find printers** to change it. A Mac IP address may change when it reconnects
+The selected printer and private token are remembered in your user configuration
+file: `~/Library/Application Support/nelko-local-bridge/state.json` on macOS, or
+`$XDG_CONFIG_HOME/nelko-local-bridge/state.json` on Linux (default
+`~/.config/nelko-local-bridge/state.json`). Use **Find printers** to change it. A Mac IP address may change when it reconnects
 to Wi-Fi; restart the bridge to see the current link.
 
-Use `uv run bridge.py --scan` for discovery without connecting or printing.
-Use `caffeinate -i uv run bridge.py` to keep the Mac awake while the bridge runs.
+Use `nelko-bridge scan` for discovery without connecting or printing.
+Use `caffeinate -i nelko-bridge start` to keep the Mac awake while the bridge runs.
 Closing a laptop lid may still suspend it. The bridge does not change the P21's
 own automatic power-off setting.
 
@@ -70,21 +73,26 @@ sent to the printer. The 96-dot head works best with simple, high-contrast art.
 For an offline test, click **Try rocket sample**, check the preview, and click
 **Print label**. The bundled rocket is unmodified artwork from
 [OpenMoji 17.0.0](https://github.com/hfg-gmuend/openmoji/tree/17.0.0), licensed under
-CC BY-SA 4.0. [Attribution and source](assets/NOTICE.txt) and the
-[full license](assets/OPENMOJI-LICENSE.txt) are included locally.
+CC BY-SA 4.0. [Attribution and source](src/nelko_local_bridge/assets/NOTICE.txt) and the
+[full license](src/nelko_local_bridge/assets/OPENMOJI-LICENSE.txt) are included locally.
 
 ## Print from a command
 
-On the bridge computer, the helpers read the local private token automatically:
+The `nelko-bridge` entry point is installed from `[project.scripts]` in
+`pyproject.toml`. Activate `.venv` as above, or prefix commands with `.venv/bin/`.
+It also supports `python -m nelko_local_bridge`. Printing and status commands
+read the local private token automatically and use the running bridge; previews
+render locally without a running server or Bluetooth connection:
+
 
 ```sh
-uv run st bridge.status
-uv run st bridge.print --text 'Storage box' --copies 1
-uv run st bridge.preview --text 'Storage box' --output label-preview.png
-uv run st bridge.preview --sample
-uv run st bridge.print --sample
-uv run st bridge.preview --image ./photo.jpg --mode dither --output label-preview.png
-uv run st bridge.print --image ./logo.png --fit contain --rotate 90
+nelko-bridge status
+nelko-bridge print --text 'Storage box' --copies 1
+nelko-bridge preview --text 'Storage box' --output label-preview.png
+nelko-bridge preview --sample
+nelko-bridge print --sample
+nelko-bridge preview --image ./photo.jpg --mode dither --output label-preview.png
+nelko-bridge print --image ./logo.png --fit contain --rotate 90
 ```
 
 Use the token from your private link and the bridge computer's current local address:
@@ -107,8 +115,8 @@ JSON; the bridge does not fetch image URLs. For example, on the bridge computer:
 
 ```sh
 .venv/bin/python - <<'PYTHON'
-from _stool._common import request
-from image_input import encode_image_file
+from nelko_local_bridge.client import request
+from nelko_local_bridge.image_input import encode_image_file
 print(request("print", {"image": encode_image_file("logo.png"), "image_fit": "contain"}).decode())
 PYTHON
 ```
@@ -121,35 +129,39 @@ network and do not forward its port on the router. Jobs are serialized and never
 retried automatically. A successful response means Bluetooth accepted the job;
 the P21 does not provide confirmation that a physical label finished printing.
 
+## Install the CLI independently
+
+`uv tool install .` installs the application and its `nelko-bridge` executable
+without development tools. You can also use `python -m pip install .` inside a
+virtual environment. The installed package includes the web page, sample image,
+and image license; it works from any directory after installation.
+
+Use `nelko-bridge --help`, `nelko-bridge print --help`, or
+`nelko-bridge service --help` for options. `./start.sh` and
+`Start Labels.command` launch the installed application in the checkout's `.venv`.
+
+For an existing checkout that used `.local-state.json`, stop the old bridge and
+copy that file to the user configuration path above before the first new start
+to preserve your private link and printer selection. Alternatively, supply
+`--state-file /absolute/path/.local-state.json` to `start`, `status`, `print`,
+and `service install`. Do not copy one computer's Bluetooth printer ID to another
+computer; let each host select its printer.
+
 ## Development
 
-Project commands use [stool](https://github.com/kumarvimal/stool), installed from
-GitHub and pinned by `uv.lock`. No sibling stool checkout is required. Prefix
-commands with `uv run`, or activate `.venv` and use `st` directly.
+[stool](https://github.com/kumarvimal/stool) is a development dependency, pinned
+by `uv.lock`. Application source code does not import it. Runtime-only
+installation uses `uv sync --frozen --no-dev`; contributors install the development
+group with `uv sync --frozen`.
 
 | Command | Action |
 | --- | --- |
-| `uv run st project.setup` | Install the locked dependencies |
-| `uv run st project.test` | Run checks without printing |
-| `uv run st bridge.start` | Start the bridge in the foreground |
-| `uv run st bridge.scan` | Find nearby P21s |
-| `uv run st bridge.status` | Read printer status through the running bridge |
-| `uv run st bridge.print --text 'Label'` | Print through the running bridge |
-| `uv run st bridge.preview --text 'Label'` | Save a PNG without using Bluetooth |
-| `uv run st bridge.preview --sample` | Preview the bundled OpenMoji rocket |
-| `uv run st bridge.print --image ./logo.png` | Print an image through the running bridge |
-| `uv run st service.install --linger` | Install/start a Linux user service, including boot startup |
-| `uv run st service.status` | Show Linux service status |
-| `uv run st service.restart` | Restart the Linux service |
-| `uv run st service.stop` | Stop the Linux service |
-| `uv run st service.logs` | Show Linux service logs and private print link |
+| `uv run st project.setup` | Install the locked development dependencies |
+| `uv run st project.test` | Run application checks without printing |
+| `uv build` | Build an installable wheel and source distribution |
 
-Use `uv run st --list` to see all commands, and `uv run st --help bridge.print`
-for task options. `./start.sh` remains available to start the bridge directly.
-
-```sh
-uv run st project.test
-```
+Use `uv run st --list` for project tasks. Printer and service operations are
+provided by `nelko-bridge`.
 
 The BLE transport uses Bleak: CoreBluetooth on macOS and BlueZ/D-Bus on Linux.
 Text and image rasterization use Pillow. All

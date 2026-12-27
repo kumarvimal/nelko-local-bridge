@@ -1,6 +1,5 @@
-"""A local-only Nelko P21 print bridge. Run with `uv run bridge.py`."""
+"""The local HTTP server, label rendering, and P21 Bluetooth transport."""
 
-import argparse
 import asyncio
 import hmac
 import io
@@ -19,11 +18,11 @@ from aiohttp import web
 from bleak import BleakClient, BleakScanner
 from PIL import Image, ImageDraw, ImageFont, ImageOps, UnidentifiedImageError
 
-from image_input import (IMAGE_LIMIT_MESSAGE, MAX_ENCODED_IMAGE_CHARS,
+from .config import DEFAULT_PORT, state_path
+from .image_input import (IMAGE_LIMIT_MESSAGE, MAX_ENCODED_IMAGE_CHARS,
                          MAX_IMAGE_PIXELS, decode_image)
 
 ROOT = Path(__file__).resolve().parent
-STATE = ROOT / ".local-state.json"
 TX = "0000ff02-0000-1000-8000-00805f9b34fb"
 RX = "0000ff01-0000-1000-8000-00805f9b34fb"
 HEAD_DOTS = 96
@@ -35,18 +34,23 @@ STATUSES = {0: "Ready", 1: "Lid open", 2: "Feeding", 3: "Paper error",
             48: "Low battery", 128: "Overheated", 144: "No power"}
 
 
-def load_state():
-    state = json.loads(STATE.read_text()) if STATE.exists() else {}
+def load_state(path=None):
+    path = state_path(path)
+    state = json.loads(path.read_text()) if path.exists() else {}
+    if not isinstance(state, dict):
+        raise ValueError(f"Invalid bridge state file: {path}")
     if not state.get("token"):
         state["token"] = secrets.token_urlsafe(24)
-        save_state(state)
+        save_state(state, path)
     return state
 
 
-def save_state(state):
-    # Keep the private print link and selected printer out of Git.
-    fd = os.open(STATE, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+def save_state(state, path=None):
+    path = state_path(path)
+    path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     with os.fdopen(fd, "w") as f:
+        os.fchmod(f.fileno(), 0o600)
         json.dump(state, f)
 
 
@@ -169,8 +173,9 @@ def print_commands(label, image):
 
 
 class Printer:
-    def __init__(self, state):
+    def __init__(self, state, state_file=None):
         self.state = state
+        self.state_file = state_path(state_file)
         self.client = None
         self.devices = {}
         self.lock = asyncio.Lock()
@@ -214,7 +219,7 @@ class Printer:
             raise
         self.client = client
         self.state["printer"] = device.address
-        save_state(self.state)
+        save_state(self.state, self.state_file)
 
     async def write(self, payload):
         for offset in range(0, len(payload), 20):
@@ -335,7 +340,7 @@ async def select(request):
             raise ValueError("Scan and select a P21 from the results.")
         await printer.close()
         printer.state["printer"] = data["id"]
-        save_state(printer.state)
+        save_state(printer.state, printer.state_file)
         return web.json_response(await printer.status())
 
 
@@ -371,11 +376,11 @@ async def print_label(request):
     return web.json_response({"sent": True, "copies": label["copies"]})
 
 
-def create_app(state=None):
+def create_app(state=None, state_file=None):
     app = web.Application(middlewares=[api_guard],
                           client_max_size=MAX_ENCODED_IMAGE_CHARS + 16384)
-    app[STATE_KEY] = state if state is not None else load_state()
-    app[PRINTER_KEY] = Printer(app[STATE_KEY])
+    app[STATE_KEY] = state if state is not None else load_state(state_file)
+    app[PRINTER_KEY] = Printer(app[STATE_KEY], state_file)
     app[RENDER_KEY] = asyncio.Semaphore(1)
     app.add_routes([web.get("/", home), web.get("/assets/{name}", asset),
                     web.get("/api/printers", printers),
@@ -420,24 +425,9 @@ def local_ips():
     return result
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--host", default="0.0.0.0")
-    parser.add_argument("--port", type=int, default=8765)
-    parser.add_argument("--scan", action="store_true", help="Find nearby P21s without printing")
-    args = parser.parse_args()
-    if args.scan:
-        try:
-            print(json.dumps(asyncio.run(Printer({}).scan()), indent=2))
-        except Exception as error:
-            parser.exit(1, f"Bluetooth scan failed: {error_message(error)}\n")
-        return
-    app = create_app()
+def serve(host="0.0.0.0", port=DEFAULT_PORT, state_file=None):
+    app = create_app(state_file=state_file)
     print("Private print links (keep this computer running):", flush=True)
     for ip in ["127.0.0.1"] + local_ips():
-        print(f"  http://{ip}:{args.port}/#token={app[STATE_KEY]['token']}", flush=True)
-    web.run_app(app, host=args.host, port=args.port, access_log=None)
-
-
-if __name__ == "__main__":
-    main()
+        print(f"  http://{ip}:{port}/#token={app[STATE_KEY]['token']}", flush=True)
+    web.run_app(app, host=host, port=port, access_log=None)

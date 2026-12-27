@@ -552,11 +552,15 @@ wheels = [
 [[package]]
 name = "nelko-local-bridge"
 version = "0.1.0"
-source = { virtual = "." }
+source = { editable = "." }
 dependencies = [
     { name = "aiohttp" },
     { name = "bleak" },
     { name = "pillow" },
+]
+
+[package.dev-dependencies]
+dev = [
     { name = "stool-tasks" },
 ]
 
@@ -565,8 +569,10 @@ requires-dist = [
     { name = "aiohttp", specifier = ">=3.11,<4" },
     { name = "bleak", specifier = ">=1.1,<4" },
     { name = "pillow", specifier = ">=11,<13" },
-    { name = "stool-tasks", git = "https://github.com/kumarvimal/stool" },
 ]
+
+[package.metadata.requires-dev]
+dev = [{ name = "stool-tasks", git = "https://github.com/kumarvimal/stool" }]
 
 [[package]]
 name = "pillow"

@@ -7,7 +7,7 @@ from unittest.mock import AsyncMock, call, patch
 from aiohttp.test_utils import TestClient, TestServer
 from PIL import Image
 
-import bridge
+from nelko_local_bridge import bridge
 
 
 class AddressTests(unittest.TestCase):
@@ -18,13 +18,13 @@ class AddressTests(unittest.TestCase):
             {"family": "inet", "local": "192.168.1.25"},
             {"family": "inet", "local": "169.254.1.10"},
             {"family": "inet", "local": "not-an-address"}]}]
-        with patch("bridge.sys.platform", "linux"), \
-             patch("bridge.subprocess.check_output", return_value=json.dumps(interfaces)):
+        with patch("nelko_local_bridge.bridge.sys.platform", "linux"), \
+             patch("nelko_local_bridge.bridge.subprocess.check_output", return_value=json.dumps(interfaces)):
             self.assertEqual(bridge.local_ips(), ["192.168.1.25"])
 
     def test_missing_linux_ip_tool_does_not_prevent_server_start(self):
-        with patch("bridge.sys.platform", "linux"), \
-             patch("bridge.subprocess.check_output", side_effect=FileNotFoundError):
+        with patch("nelko_local_bridge.bridge.sys.platform", "linux"), \
+             patch("nelko_local_bridge.bridge.subprocess.check_output", side_effect=FileNotFoundError):
             self.assertEqual(bridge.local_ips(), [])
 
 
@@ -71,8 +71,8 @@ class TransportTests(unittest.IsolatedAsyncioTestCase):
             return [{"id": device.address, "name": device.name}]
 
         printer.scan = scan
-        with patch("bridge.BleakScanner.find_device_by_address", new_callable=AsyncMock, return_value=None), \
-             patch("bridge.BleakClient", return_value=client) as factory, patch("bridge.save_state"):
+        with patch("nelko_local_bridge.bridge.BleakScanner.find_device_by_address", new_callable=AsyncMock, return_value=None), \
+             patch("nelko_local_bridge.bridge.BleakClient", return_value=client) as factory, patch("nelko_local_bridge.bridge.save_state"):
             await printer.connect()
         factory.assert_called_once_with(device, timeout=20)
         client.connect.assert_awaited_once()
@@ -82,7 +82,7 @@ class TransportTests(unittest.IsolatedAsyncioTestCase):
         printer = bridge.Printer({})
         printer.client = AsyncMock()
         data = bytes(range(255))
-        with patch("bridge.asyncio.sleep", new_callable=AsyncMock) as sleep:
+        with patch("nelko_local_bridge.bridge.asyncio.sleep", new_callable=AsyncMock) as sleep:
             await printer.write(data)
         chunks = [call.args[1] for call in printer.client.write_gatt_char.call_args_list]
         self.assertEqual(b"".join(chunks), data)
@@ -159,7 +159,7 @@ class ApiTests(unittest.IsolatedAsyncioTestCase):
         printer = self.app[bridge.PRINTER_KEY]
         printer.status = AsyncMock(return_value={"ready": True})
         printer.write = AsyncMock()
-        with patch("bridge.asyncio.sleep", new_callable=AsyncMock):
+        with patch("nelko_local_bridge.bridge.asyncio.sleep", new_callable=AsyncMock):
             response = await self.client.post("/api/print", json={"text": "Test"}, headers=self.headers)
         self.assertEqual(await response.json(), {"sent": True, "copies": 1})
         self.assertEqual(printer.write.await_args_list[-1], call(b"\r\nPRINT 1\r\n"))
