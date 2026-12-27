@@ -12,6 +12,7 @@ from pathlib import Path
 import secrets
 import subprocess
 import sys
+import time
 import warnings
 
 from aiohttp import web
@@ -27,6 +28,7 @@ TX = "0000ff02-0000-1000-8000-00805f9b34fb"
 RX = "0000ff01-0000-1000-8000-00805f9b34fb"
 HEAD_DOTS = 96
 DPI = 203
+STATUS_REFRESH_SECONDS = 3
 STATE_KEY = web.AppKey("state", dict)
 RENDER_KEY = web.AppKey("render_slots", asyncio.Semaphore)
 STATUSES = {0: "Ready", 1: "Lid open", 2: "Feeding", 3: "Paper error",
@@ -180,6 +182,34 @@ class Printer:
         self.devices = {}
         self.lock = asyncio.Lock()
         self.replies = asyncio.Queue()
+        self.name = "P21"
+        self.info = {}
+        self.activity = "idle"
+        self.checked_at = 0
+        self.status_error = None
+
+    @property
+    def connected(self):
+        return bool(self.client and self.client.is_connected)
+
+    def snapshot(self):
+        connected = self.connected
+        result = {"id": self.state.get("printer"), "name": self.name,
+                  "connected": connected, "ready": False,
+                  "activity": self.activity, "status": "Disconnected"}
+        if connected:
+            result.update(self.info)
+            result["ready"] = bool(self.info.get("ready") and self.activity == "idle"
+                                   and not self.status_error)
+            result["status"] = self.info.get("status", "Checking status…")
+            if self.status_error:
+                result.update(status="Status unavailable", error=self.status_error)
+        elif self.status_error:
+            result["error"] = self.status_error
+        if self.activity != "idle":
+            result["status"] = {"connecting": "Connecting…", "sending": "Sending label…",
+                                "disconnecting": "Disconnecting…"}[self.activity]
+        return result
 
     async def scan(self):
         found = await BleakScanner.discover(timeout=8, return_adv=True)
@@ -188,8 +218,17 @@ class Printer:
         return [{"id": d.address, "name": d.name or "P21"} for d in self.devices.values()]
 
     async def connect(self):
-        if self.client and self.client.is_connected:
+        if self.connected:
             return
+        self.info = {}
+        self.status_error = None
+        self.activity = "connecting"
+        try:
+            await self._connect()
+        finally:
+            self.activity = "idle"
+
+    async def _connect(self):
         target = self.state.get("printer")
         device = self.devices.get(target)
         if target and device is None:
@@ -218,6 +257,7 @@ class Printer:
             await client.disconnect()
             raise
         self.client = client
+        self.name = device.name or "P21"
         self.state["printer"] = device.address
         save_state(self.state, self.state_file)
 
@@ -239,26 +279,45 @@ class Printer:
 
         return await asyncio.wait_for(receive(), timeout=4)
 
-    async def status(self):
-        await self.connect()
-        # Firmware 4.2.14 needs CRLF in the same BLE write for the ESC queries too.
-        raw = await self.query(b"\x1b!?\r\n", 1)
-        result = {"id": self.state.get("printer"), "ready": raw[0] == 0,
-                  "status": STATUSES.get(raw[0], f"Printer status 0x{raw[0]:02x}")}
-        battery = await self.query(b"BATTERY?\r\n", 12)
-        if battery.startswith(b"BATTERY "):
-            value = battery[8]
-            result["battery"] = (value >> 4) * 10 + (value & 15)
-            result["charging"] = bool(battery[9])
-        roll = await self.query(b"\x1b!o\r\n", 16)
-        if any(roll[2:14]):
-            result["roll"] = {"width_mm": roll[13], "length_mm": roll[11]}
-        return result
+    async def status(self, connect=True):
+        try:
+            if connect:
+                await self.connect()
+            elif not self.connected:
+                return self.snapshot()
+            # Firmware 4.2.14 needs CRLF in the same BLE write for the ESC queries too.
+            raw = await self.query(b"\x1b!?\r\n", 1)
+            result = {"id": self.state.get("printer"), "ready": raw[0] == 0,
+                      "status": STATUSES.get(raw[0], f"Printer status 0x{raw[0]:02x}"),
+                      "status_code": raw[0]}
+            battery = await self.query(b"BATTERY?\r\n", 12)
+            if battery.startswith(b"BATTERY "):
+                value = battery[8]
+                result["battery"] = (value >> 4) * 10 + (value & 15)
+                result["charging"] = bool(battery[9])
+            roll = await self.query(b"\x1b!o\r\n", 16)
+            if any(roll[2:14]):
+                result["roll"] = {"width_mm": roll[13], "length_mm": roll[11]}
+            self.info = result
+            self.status_error = None
+            self.checked_at = time.monotonic()
+            return result
+        except Exception as error:
+            self.status_error = error_message(error)
+            self.checked_at = time.monotonic()
+            raise
 
     async def close(self):
-        if self.client:
-            await self.client.disconnect()
+        self.activity = "disconnecting"
+        try:
+            if self.client:
+                await self.client.disconnect()
             self.client = None
+            self.info = {}
+            self.checked_at = 0
+            self.status_error = None
+        finally:
+            self.activity = "idle"
 
 
 PRINTER_KEY = web.AppKey("printer", Printer)
@@ -341,13 +400,41 @@ async def select(request):
         await printer.close()
         printer.state["printer"] = data["id"]
         save_state(printer.state, printer.state_file)
-        return web.json_response(await printer.status())
+        await printer.status()
+        return web.json_response(printer.snapshot())
 
 
 async def status(request):
     printer = request.app[PRINTER_KEY]
     async with printer.lock:
-        return web.json_response(await printer.status())
+        await printer.status()
+        return web.json_response(printer.snapshot())
+
+
+async def connection(request):
+    printer = request.app[PRINTER_KEY]
+    # Never queue a status command into the middle of a bitmap transfer, and never
+    # reconnect from polling. Multiple browsers share a short-lived status cache.
+    if (printer.connected and not printer.lock.locked()
+            and time.monotonic() - printer.checked_at >= STATUS_REFRESH_SECONDS):
+        async with printer.lock:
+            if printer.connected:
+                try:
+                    await printer.status(connect=False)
+                except Exception as error:
+                    printer.status_error = error_message(error)
+                    printer.checked_at = time.monotonic()
+                    logging.warning("Cannot refresh printer status: %s", printer.status_error)
+    return web.json_response(printer.snapshot())
+
+
+async def disconnect(request):
+    printer = request.app[PRINTER_KEY]
+    if printer.activity == "sending":
+        return web.json_response({"error": "Wait until the label has been sent before disconnecting."}, status=409)
+    async with printer.lock:
+        await printer.close()
+        return web.json_response(printer.snapshot())
 
 
 async def preview(request):
@@ -364,14 +451,21 @@ async def print_label(request):
         info = await printer.status()
         if not info["ready"]:
             raise ValueError(info["status"] + ". Resolve this before printing.")
+        printer.activity = "sending"
         try:
             for part in print_parts(label, image):
                 await printer.write(part)
             await asyncio.sleep(1)
         except Exception as error:
-            await printer.close()
+            try:
+                await printer.close()
+            except Exception:
+                logging.warning("Could not close the printer after a failed transfer", exc_info=True)
             raise RuntimeError("Connection lost. The label may have started printing; "
                                "check it before trying again.") from error
+        finally:
+            printer.activity = "idle"
+            printer.checked_at = 0  # Read the device again immediately after the job.
     # P21 has no print-completion acknowledgement. Do not claim physical success.
     return web.json_response({"sent": True, "copies": label["copies"]})
 
@@ -385,6 +479,7 @@ def create_app(state=None, state_file=None):
     app.add_routes([web.get("/", home), web.get("/assets/{name}", asset),
                     web.get("/api/printers", printers),
                     web.post("/api/select", select), web.get("/api/status", status),
+                    web.get("/api/connection", connection), web.post("/api/disconnect", disconnect),
                     web.post("/api/preview", preview), web.post("/api/print", print_label)])
 
     async def cleanup(application):
