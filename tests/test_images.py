@@ -6,8 +6,8 @@ from unittest.mock import AsyncMock, patch
 from aiohttp.test_utils import TestClient, TestServer
 from PIL import Image, ImageChops
 
-import bridge
-from image_input import MAX_IMAGE_BYTES, decode_image, encode_image_file
+from nelko_local_bridge import bridge
+from nelko_local_bridge.image_input import MAX_IMAGE_BYTES, decode_image, encode_image_file
 
 
 def encoded(image, format="PNG", **options):
@@ -83,7 +83,7 @@ class ImageTests(unittest.TestCase):
             decode_image(base64.b64encode(bytes(MAX_IMAGE_BYTES + 1)).decode())
         with self.assertRaisesRegex(ValueError, "Cannot read"):
             bridge.render(bridge.settings({"image": base64.b64encode(b"not an image").decode()}))
-        with patch("bridge.MAX_IMAGE_PIXELS", 100), self.assertRaisesRegex(ValueError, "20 megapixels"):
+        with patch("nelko_local_bridge.bridge.MAX_IMAGE_PIXELS", 100), self.assertRaisesRegex(ValueError, "20 megapixels"):
             rendered(Image.new("RGB", (20, 20)))
 
     def test_image_settings_reject_mixed_content_and_invalid_options(self):
@@ -113,7 +113,7 @@ class ImageApiTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(response.status, 200)
         preview = Image.open(io.BytesIO(await response.read()))
         printer.status.assert_not_awaited()
-        with patch("bridge.asyncio.sleep", new_callable=AsyncMock):
+        with patch("nelko_local_bridge.bridge.asyncio.sleep", new_callable=AsyncMock):
             response = await self.client.post("/api/print", json=data, headers=self.headers)
         self.assertEqual(await response.json(), {"sent": True, "copies": 1})
         expected = preview.transpose(Image.Transpose.ROTATE_90).tobytes()

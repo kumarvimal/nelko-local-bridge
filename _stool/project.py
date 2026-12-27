@@ -11,5 +11,5 @@ def setup(ctx):
 
 @invoke.task
 def test(ctx):
-    """Run the bridge and helper-command checks without printing."""
+    """Run the application checks without printing."""
     run([python(), "-m", "unittest", "discover", "-s", ROOT / "tests", "-v"])

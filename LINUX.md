@@ -16,8 +16,9 @@ sudo apt-get install -y git bluez python3-venv iproute2 fonts-dejavu-core
 git clone git@github.com:kumarvimal/nelko-local-bridge.git ~/nelko-local-bridge
 cd ~/nelko-local-bridge
 sudo systemctl enable --now bluetooth
-uv sync --frozen
-uv run st bridge.start
+uv sync --frozen --no-dev
+source .venv/bin/activate
+nelko-bridge start
 ```
 
 Install [uv](https://docs.astral.sh/uv/getting-started/installation/) first if it
@@ -30,7 +31,7 @@ LAN link printed by the Linux bridge in Safari, then click **Connect**. Use **Fi
 printers** if a selection is needed. The Mac can now be off.
 
 Clone/copy the source files, including `pyproject.toml` and `uv.lock`, but leave
-out `.venv` and `.local-state.json`. A Python environment must be installed for
+out `.venv` and any saved printer state. A Python environment must be installed for
 the destination OS. macOS uses a machine-specific Bluetooth UUID; Linux finds
 the printer by its Bluetooth address. The new host creates its own state and
 private print link during the first start.
@@ -45,30 +46,33 @@ After verifying the foreground start above, stop it with Ctrl-C, then install th
 service as the same normal user:
 
 ```sh
-uv run st service.install --linger
+nelko-bridge service install --linger
 ```
 
-This writes a user service for the actual checkout path, enables it, and enables
-user lingering with sudo. The static `linux/nelko-local-bridge.service` is also
+This writes a user service using the installed Python environment and user
+configuration file, enables and restarts it, and enables user lingering with sudo. The static `linux/nelko-local-bridge.service` is also
 provided as an example for the canonical `~/nelko-local-bridge` location.
 
-Systemd runs the local Python program directly, without a foreground Terminal
+Systemd runs the installed Python module directly, without a foreground Terminal
 session or a runtime dependency on uv. Lingering starts the user service manager at boot and keeps it alive
 after logout. The computer must remain powered on and awake; the P21 must be on
 and in Bluetooth range. The bridge reconnects when the next job arrives.
 
 ```sh
-uv run st service.status
-uv run st service.logs
-uv run st service.restart
-uv run st service.stop
+nelko-bridge service status
+nelko-bridge service logs
+nelko-bridge service restart
+nelko-bridge service stop
 systemctl --user disable --now nelko-local-bridge.service
 ```
 
 The startup journal includes your private print link. After updating from GitHub,
-run `uv run st project.setup` and restart the service. Source files and installed Python
+run `uv sync --frozen --no-dev` and `nelko-bridge service restart`. If upgrading
+from the earlier stool-based service, first preserve `.local-state.json` as
+`~/.config/nelko-local-bridge/state.json`, then run `nelko-bridge service install`
+to replace the old `bridge.py` startup command. Source files and installed Python
 packages remain local. See [README.md](README.md) for text and image printing. The bundled image and
-its license are included in Git, so `uv run st bridge.preview --sample` and the
+its license are included in Git, so `nelko-bridge preview --sample` and the
 web page's **Try rocket sample** work without internet access after installation.
 
 ## Linux VM testing

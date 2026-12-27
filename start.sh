@@ -2,11 +2,11 @@
 set -eu
 bridge_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 cd "$bridge_dir"
-if [ ! -x .venv/bin/python ]; then
-  printf '%s\n' 'Install dependencies first with: uv sync --frozen' >&2
+if [ ! -x .venv/bin/nelko-bridge ]; then
+  printf '%s\n' 'Install the application first with: uv sync --frozen --no-dev' >&2
   exit 1
 fi
 if [ "$(uname -s)" = Darwin ] && command -v caffeinate >/dev/null 2>&1; then
-  exec caffeinate -i .venv/bin/python -u bridge.py "$@"
+  exec caffeinate -i .venv/bin/nelko-bridge start "$@"
 fi
-exec .venv/bin/python -u bridge.py "$@"
+exec .venv/bin/nelko-bridge start "$@"
