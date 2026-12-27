@@ -22,7 +22,7 @@ nelko-bridge start
 ```
 
 The terminal shows a Mac link and a LAN link with the Mac's IP address. Open the
-LAN link on the iPhone. The fragment in that link gives access to printing; keep
+LAN link on the iPhone. The fragment in that link gives access to printing and local history; keep
 the link private. Safari remembers it on that device. Bookmark the full link.
 Stop the bridge with Ctrl-C. It does not install a background service.
 After installing the application, you can also double-click `Start Labels.command` to
@@ -34,7 +34,7 @@ run it in Terminal. If another copy is running, stop that copy first.
    running the bridge. You can also enable it under System Settings → Privacy &
    Security → Bluetooth / Local Network. If macOS Firewall asks, allow incoming
    connections for this local server.
-4. Enter label text, or choose **Image** to upload artwork. Check the preview and paper dimensions, then print.
+4. Enter label text, or choose **Upload** or **Library** for an image. Check the preview and paper dimensions, then print.
 
 When connected, the printer card replaces **Connect** with the reported printer
 state, battery and roll details, plus a **Disconnect** action. Visible pages refresh
@@ -73,9 +73,12 @@ own automatic power-off setting.
 ## Print an image
 
 Choose **Image**, then select a PNG, JPEG, WebP, or GIF from your computer or
-phone. On iPhone, save HEIC photos as JPEG first. Files can be up to 5 MiB and
-20 megapixels; animated files use their first frame. Uploads are processed in
-memory on the bridge computer and are not saved to disk.
+phone, or choose **Library** for 48 bundled animals, nature images, everyday
+objects and familiar symbols. Search for dog, cat, heart, recycle and more, select
+an image, then use **Print Dog** (or the selected image name) to print directly.
+The library works offline and is grouped by category. On iPhone, save HEIC photos as JPEG first. Files can be up to 5 MiB and
+20 megapixels; animated files use their first frame. Original uploads are processed in
+memory; history saves only the rendered label.
 
 Use **Fit whole image** to preserve the entire picture with a small white margin,
 or **Fill and crop** to cover the label. Rotation is clockwise. **Sharp** works
@@ -84,8 +87,8 @@ photo shades with black dots. Camera orientation is applied automatically and
 transparent areas become white. The preview shows the same monochrome pixels
 sent to the printer. The 96-dot head works best with simple, high-contrast art.
 
-For an offline test, click **Try rocket sample**, check the preview, and click
-**Print label**. The bundled rocket is unmodified artwork from
+For an offline test, choose **Library**, select **Rocket**, check the preview,
+and print. The library uses unmodified black artwork from
 [OpenMoji 17.0.0](https://github.com/hfg-gmuend/openmoji/tree/17.0.0), licensed under
 CC BY-SA 4.0. [Attribution and source](src/nelko_local_bridge/assets/NOTICE.txt) and the
 [full license](src/nelko_local_bridge/assets/OPENMOJI-LICENSE.txt) are included locally.
@@ -105,6 +108,9 @@ nelko-bridge print --text 'Storage box' --copies 1
 nelko-bridge preview --text 'Storage box' --output label-preview.png
 nelko-bridge preview --sample
 nelko-bridge print --sample
+nelko-bridge library
+nelko-bridge preview --library cat
+nelko-bridge print --library dog
 nelko-bridge preview --image ./photo.jpg --mode dither --output label-preview.png
 nelko-bridge print --image ./logo.png --fit contain --rotate 90
 ```
@@ -145,6 +151,33 @@ The server listens on the local network using HTTP. Use it on your trusted home
 network and do not forward its port on the router. Jobs are serialized and never
 retried automatically. A successful response means Bluetooth accepted the job;
 the P21 does not provide confirmation that a physical label finished printing.
+
+## Local print history
+
+Every successfully sent label is saved in **Print history**, including uploaded
+images, library pictures and text labels. History keeps the exact monochrome
+label bitmap and paper settings, without retaining original uploads or photo
+metadata. It remains on the bridge computer until you delete it; previewing an
+image does not save it. A history entry means the label was sent, not that the
+printer confirmed a finished physical label.
+
+Use **Reprint 1 copy** to send the same pixels at the saved size. **Delete** removes
+an entry and its saved image; **Clear history** removes all entries after a
+confirmation. **Load older labels** pages through history and **Refresh** picks up
+jobs from other phones or the CLI. All history requests, images and deletion
+operations require the private token.
+
+History is stored in `state.history.sqlite3` beside the user state file (or the
+custom state filename with `.history.sqlite3`). The database is private to the
+user account. Removing history leaves the bundled library and original files on
+your phone/computer untouched. If saving history fails after a print was sent,
+the bridge reports a warning and keeps the response successful to avoid an
+accidental duplicate print.
+
+The API provides `GET /api/library`, `GET /api/history?limit=12&offset=0`,
+`GET /api/history/{id}/image`, `POST /api/history/{id}/print` with optional
+`{"copies":1}`, `DELETE /api/history/{id}`, and `DELETE /api/history`.
+Label preview/print also accept `{"library_id":"dog"}` instead of text/image.
 
 ## Install the CLI independently
 

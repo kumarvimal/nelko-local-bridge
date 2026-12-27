@@ -1,15 +1,113 @@
-Rocket sample image — OpenMoji 17.0.0
+Image library — OpenMoji 17.0.0
 
-File: openmoji-rocket.png (unmodified black 618 × 618 PNG, emoji U+1F680)
-Designed by OpenMoji — the open-source emoji and icon project.
-https://openmoji.org/
+All openmoji-*.png files are unmodified black 618 × 618 PNG artwork designed by
+OpenMoji — the open-source emoji and icon project. https://openmoji.org/
 
-Source: https://github.com/hfg-gmuend/openmoji/blob/17.0.0/black/618x618/1F680.png
 License: Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)
 https://creativecommons.org/licenses/by-sa/4.0/
 The full license is included in OPENMOJI-LICENSE.txt.
 
-The bridge resizes and converts images to monochrome when preparing a label.
-If you share an adapted version of this artwork, credit OpenMoji, indicate
-changes, and use the same license as required by CC BY-SA 4.0.
-This asset license applies to the artwork, not to the bridge source code.
+Source release: https://github.com/hfg-gmuend/openmoji/tree/17.0.0
+Individual file sources and SHA-256 hashes are also recorded in library.json.
+
+openmoji-dog.png — Dog (U+1F415)
+  https://raw.githubusercontent.com/hfg-gmuend/openmoji/17.0.0/black/618x618/1F415.png
+openmoji-cat.png — Cat (U+1F408)
+  https://raw.githubusercontent.com/hfg-gmuend/openmoji/17.0.0/black/618x618/1F408.png
+openmoji-rabbit.png — Rabbit (U+1F407)
+  https://raw.githubusercontent.com/hfg-gmuend/openmoji/17.0.0/black/618x618/1F407.png
+openmoji-bear.png — Bear (U+1F43B)
+  https://raw.githubusercontent.com/hfg-gmuend/openmoji/17.0.0/black/618x618/1F43B.png
+openmoji-fox.png — Fox (U+1F98A)
+  https://raw.githubusercontent.com/hfg-gmuend/openmoji/17.0.0/black/618x618/1F98A.png
+openmoji-panda.png — Panda (U+1F43C)
+  https://raw.githubusercontent.com/hfg-gmuend/openmoji/17.0.0/black/618x618/1F43C.png
+openmoji-lion.png — Lion (U+1F981)
+  https://raw.githubusercontent.com/hfg-gmuend/openmoji/17.0.0/black/618x618/1F981.png
+openmoji-elephant.png — Elephant (U+1F418)
+  https://raw.githubusercontent.com/hfg-gmuend/openmoji/17.0.0/black/618x618/1F418.png
+openmoji-giraffe.png — Giraffe (U+1F992)
+  https://raw.githubusercontent.com/hfg-gmuend/openmoji/17.0.0/black/618x618/1F992.png
+openmoji-monkey.png — Monkey (U+1F412)
+  https://raw.githubusercontent.com/hfg-gmuend/openmoji/17.0.0/black/618x618/1F412.png
+openmoji-bird.png — Bird (U+1F426)
+  https://raw.githubusercontent.com/hfg-gmuend/openmoji/17.0.0/black/618x618/1F426.png
+openmoji-penguin.png — Penguin (U+1F427)
+  https://raw.githubusercontent.com/hfg-gmuend/openmoji/17.0.0/black/618x618/1F427.png
+openmoji-owl.png — Owl (U+1F989)
+  https://raw.githubusercontent.com/hfg-gmuend/openmoji/17.0.0/black/618x618/1F989.png
+openmoji-fish.png — Fish (U+1F41F)
+  https://raw.githubusercontent.com/hfg-gmuend/openmoji/17.0.0/black/618x618/1F41F.png
+openmoji-turtle.png — Turtle (U+1F422)
+  https://raw.githubusercontent.com/hfg-gmuend/openmoji/17.0.0/black/618x618/1F422.png
+openmoji-butterfly.png — Butterfly (U+1F98B)
+  https://raw.githubusercontent.com/hfg-gmuend/openmoji/17.0.0/black/618x618/1F98B.png
+openmoji-flower.png — Flower (U+1F33C)
+  https://raw.githubusercontent.com/hfg-gmuend/openmoji/17.0.0/black/618x618/1F33C.png
+openmoji-leaf.png — Leaf (U+1F343)
+  https://raw.githubusercontent.com/hfg-gmuend/openmoji/17.0.0/black/618x618/1F343.png
+openmoji-tree.png — Tree (U+1F333)
+  https://raw.githubusercontent.com/hfg-gmuend/openmoji/17.0.0/black/618x618/1F333.png
+openmoji-sun.png — Sun (U+2600)
+  https://raw.githubusercontent.com/hfg-gmuend/openmoji/17.0.0/black/618x618/2600.png
+openmoji-moon.png — Moon (U+1F319)
+  https://raw.githubusercontent.com/hfg-gmuend/openmoji/17.0.0/black/618x618/1F319.png
+openmoji-snowflake.png — Snowflake (U+2744)
+  https://raw.githubusercontent.com/hfg-gmuend/openmoji/17.0.0/black/618x618/2744.png
+openmoji-water.png — Water drop (U+1F4A7)
+  https://raw.githubusercontent.com/hfg-gmuend/openmoji/17.0.0/black/618x618/1F4A7.png
+openmoji-fire.png — Fire (U+1F525)
+  https://raw.githubusercontent.com/hfg-gmuend/openmoji/17.0.0/black/618x618/1F525.png
+openmoji-heart.png — Heart (U+2764)
+  https://raw.githubusercontent.com/hfg-gmuend/openmoji/17.0.0/black/618x618/2764.png
+openmoji-star.png — Star (U+2B50)
+  https://raw.githubusercontent.com/hfg-gmuend/openmoji/17.0.0/black/618x618/2B50.png
+openmoji-check.png — Check mark (U+2714)
+  https://raw.githubusercontent.com/hfg-gmuend/openmoji/17.0.0/black/618x618/2714.png
+openmoji-cross.png — Cross (U+274C)
+  https://raw.githubusercontent.com/hfg-gmuend/openmoji/17.0.0/black/618x618/274C.png
+openmoji-warning.png — Warning (U+26A0)
+  https://raw.githubusercontent.com/hfg-gmuend/openmoji/17.0.0/black/618x618/26A0.png
+openmoji-recycle.png — Recycle (U+267B)
+  https://raw.githubusercontent.com/hfg-gmuend/openmoji/17.0.0/black/618x618/267B.png
+openmoji-arrow-right.png — Right arrow (U+27A1)
+  https://raw.githubusercontent.com/hfg-gmuend/openmoji/17.0.0/black/618x618/27A1.png
+openmoji-lightning.png — Lightning (U+26A1)
+  https://raw.githubusercontent.com/hfg-gmuend/openmoji/17.0.0/black/618x618/26A1.png
+openmoji-smile.png — Smile (U+1F642)
+  https://raw.githubusercontent.com/hfg-gmuend/openmoji/17.0.0/black/618x618/1F642.png
+openmoji-paw.png — Paw prints (U+1F43E)
+  https://raw.githubusercontent.com/hfg-gmuend/openmoji/17.0.0/black/618x618/1F43E.png
+openmoji-peace.png — Peace (U+262E)
+  https://raw.githubusercontent.com/hfg-gmuend/openmoji/17.0.0/black/618x618/262E.png
+openmoji-infinity.png — Infinity (U+267E)
+  https://raw.githubusercontent.com/hfg-gmuend/openmoji/17.0.0/black/618x618/267E.png
+openmoji-home.png — Home (U+1F3E0)
+  https://raw.githubusercontent.com/hfg-gmuend/openmoji/17.0.0/black/618x618/1F3E0.png
+openmoji-key.png — Key (U+1F511)
+  https://raw.githubusercontent.com/hfg-gmuend/openmoji/17.0.0/black/618x618/1F511.png
+openmoji-lock.png — Lock (U+1F512)
+  https://raw.githubusercontent.com/hfg-gmuend/openmoji/17.0.0/black/618x618/1F512.png
+openmoji-book.png — Book (U+1F4D6)
+  https://raw.githubusercontent.com/hfg-gmuend/openmoji/17.0.0/black/618x618/1F4D6.png
+openmoji-pencil.png — Pencil (U+270F)
+  https://raw.githubusercontent.com/hfg-gmuend/openmoji/17.0.0/black/618x618/270F.png
+openmoji-scissors.png — Scissors (U+2702)
+  https://raw.githubusercontent.com/hfg-gmuend/openmoji/17.0.0/black/618x618/2702.png
+openmoji-envelope.png — Envelope (U+2709)
+  https://raw.githubusercontent.com/hfg-gmuend/openmoji/17.0.0/black/618x618/2709.png
+openmoji-phone.png — Phone (U+260E)
+  https://raw.githubusercontent.com/hfg-gmuend/openmoji/17.0.0/black/618x618/260E.png
+openmoji-coffee.png — Coffee (U+2615)
+  https://raw.githubusercontent.com/hfg-gmuend/openmoji/17.0.0/black/618x618/2615.png
+openmoji-gift.png — Gift (U+1F381)
+  https://raw.githubusercontent.com/hfg-gmuend/openmoji/17.0.0/black/618x618/1F381.png
+openmoji-bicycle.png — Bicycle (U+1F6B2)
+  https://raw.githubusercontent.com/hfg-gmuend/openmoji/17.0.0/black/618x618/1F6B2.png
+openmoji-rocket.png — Rocket (U+1F680)
+  https://raw.githubusercontent.com/hfg-gmuend/openmoji/17.0.0/black/618x618/1F680.png
+
+The bridge resizes and converts artwork to monochrome when preparing labels.
+If you share adapted artwork, credit OpenMoji, indicate changes, and use the
+same license as required by CC BY-SA 4.0. This asset license applies to the
+artwork, not to the bridge source code or your uploaded images.

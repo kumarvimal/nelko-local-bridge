@@ -22,6 +22,28 @@
   .modes label { display: flex; align-items: center; gap: 7px; font-size: 16px; }
   .modes input { width: auto; margin: 0; accent-color: #274c37; }
   #image-name { overflow-wrap: anywhere; }
+  .library-tools { display: flex; flex-wrap: wrap; gap: 7px; margin: 12px 0; }
+  .library-tools button { font-size: 13px; padding: 8px 12px; min-height: 36px; }
+  .library-tools button[aria-pressed="true"] { background: #274c37; color: white; }
+  #library-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 8px; max-height: 350px; overflow-y: auto; padding: 3px; }
+  .library-image { display: grid; place-items: center; gap: 5px; background: #f7f8f4; border: 2px solid transparent; padding: 9px 5px; font-size: 12px; min-width: 0; }
+  .library-image img { width: 52px; height: 52px; object-fit: contain; }
+  .library-image[aria-pressed="true"] { border-color: #274c37; background: #e3ecdb; }
+  .library-selection { margin-top: 14px; padding: 12px; border-radius: 10px; background: #f3f5ef; }
+  #library-selected { flex: 1; font-weight: 600; }
+  #library-feedback, #history-notice { font-size: 13px; margin-top: 8px; }
+  #print-library { background: #274c37; color: white; }
+  .section-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .section-heading h2 { flex: 1; margin: 0; }
+  .section-heading button { padding: 8px 12px; min-height: 36px; font-size: 13px; }
+  #history-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; margin-top: 16px; }
+  .history-item { padding: 12px; border: 1px solid #dfe5da; border-radius: 12px; min-width: 0; }
+  .history-item img { width: 100%; aspect-ratio: 10 / 3; object-fit: contain; background: #f3f5ef; image-rendering: pixelated; border-radius: 6px; }
+  .history-title { font-weight: 600; color: #294432; margin-top: 8px; overflow-wrap: anywhere; }
+  .history-item small { margin: 4px 0 10px; }
+  .history-item button { padding: 8px 12px; min-height: 36px; font-size: 13px; }
+  button.delete { color: #963b35; background: #f9efed; }
+  #history-more { margin-top: 14px; }
   a { color: #274c37; }
   input:focus, select:focus, textarea:focus { outline: 2px solid #97b293; outline-offset: 1px; }
   label { font-size: 13px; display: block; color: #516158; }
@@ -68,19 +90,27 @@
     <h2>Make a label</h2>
     <fieldset class="modes"><legend>Label content</legend>
       <label><input type="radio" name="content" id="text-mode" value="text" checked>Text</label>
-      <label><input type="radio" name="content" id="image-mode" value="image">Image</label>
+      <label><input type="radio" name="content" id="image-mode" value="image">Upload</label>
+      <label><input type="radio" name="content" id="library-mode" value="library">Library</label>
     </fieldset>
     <div id="text-panel"><textarea id="text" maxlength="500" aria-label="Label text" placeholder="What goes on your label?">Hello from home</textarea></div>
+    <div id="library-panel" hidden>
+      <label>Search image library<input id="library-search" type="search" placeholder="Dog, cat, heart, recycle…"></label>
+      <div id="library-categories" class="library-tools" aria-label="Image categories"></div>
+      <small id="library-count" role="status">Loading images…</small>
+      <div id="library-grid" aria-label="Image library"></div>
+      <div class="library-selection"><div class="row"><span id="library-selected">Select an image</span><button id="print-library" type="button" disabled>Print selected image</button></div><p id="library-feedback"></p></div>
+    </div>
     <div id="image-panel" hidden>
-      <label>Choose an image<input id="image-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif"></label>
+      <div id="upload-controls"><label>Choose an image<input id="image-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif"></label>
       <small>PNG, JPEG, WebP, or GIF · up to 5 MiB and 20 megapixels. Animated images use the first frame. Transparent areas print white.</small>
-      <div class="row" style="margin-top:14px"><button id="sample" type="button">Try rocket sample</button><span id="image-name" role="status">No image selected</span></div>
+      <small id="image-name" role="status">No image selected</small></div>
       <div class="fields">
         <label>Placement<select id="image_fit"><option value="contain">Fit whole image</option><option value="cover">Fill and crop</option></select></label>
         <label>Black and white<select id="image_mode"><option value="threshold">Sharp · logos / drawings</option><option value="dither">Dithered · photos</option></select></label>
         <label>Rotate clockwise<select id="image_rotation"><option value="0">0°</option><option value="90">90°</option><option value="180">180°</option><option value="270">270°</option></select></label>
       </div>
-      <small>Sample artwork by OpenMoji, CC BY-SA 4.0. <a href="/assets/NOTICE.txt" target="_blank" rel="noopener">Attribution and license</a>.</small>
+      <small>Library artwork by OpenMoji, CC BY-SA 4.0. <a href="/assets/NOTICE.txt" target="_blank" rel="noopener">Attribution and license</a>.</small>
     </div>
     <div class="fields">
       <label>Length (mm)<input id="length_mm" type="number" min="10" max="100" step="0.5" value="40" required></label>
@@ -94,6 +124,12 @@
   </section>
   <section><h2>Print preview</h2><div id="preview"><span>Preparing preview…</span></div><small id="preview-help">Text shrinks to fit. Add line breaks for multiple lines.</small><button class="primary" id="print" type="submit" disabled>Print label</button><div id="notice" role="status" aria-live="polite"></div></section>
 </form>
+<section>
+  <div class="section-heading"><h2>Print history</h2><button id="history-refresh" type="button">Refresh</button><button id="history-clear" class="delete" type="button">Clear history</button></div>
+  <p>Labels sent from this bridge. Saved locally until you delete them.</p>
+  <p id="history-notice"></p><div id="history-grid"></div><button id="history-more" type="button" hidden>Load older labels</button>
+  <small>Reprint sends one copy at the saved label size. History stores the exact black-and-white label, without the original upload or photo metadata.</small>
+</section>
 <footer>Labels are prepared on your computer and sent over Bluetooth.</footer>
 <script>
   const $ = id => document.getElementById(id);
@@ -104,31 +140,45 @@
   let imageData = '', busy = false, previewReady = false;
   let connectionState = { connected: false, ready: false, activity: 'idle' };
   let localActivity = 'idle', connectionGeneration = 0, connectionTimer, lastRollKey = '';
+  let libraryItems = [], libraryCategory = 'All', selectedLibrary = '';
+  let historyEntries = [], historyHasMore = false, historyGeneration = 0;
+  const historyUrls = new Map(), historyImageRequests = new Map();
   function syncButtons() {
     document.querySelectorAll('button').forEach(button => button.disabled = busy);
     const active = localActivity !== 'idle' || connectionState.activity !== 'idle';
     $('disconnect').disabled = busy || active;
-    $('print').disabled = busy || active || !previewReady || !connectionState.connected || !connectionState.ready;
+    const deviceReady = !busy && !active && connectionState.connected && connectionState.ready;
+    $('print').disabled = !deviceReady || !previewReady;
+    $('print-library').disabled = !deviceReady || !previewReady || !selectedLibrary;
+    document.querySelectorAll('.history-reprint').forEach(button => button.disabled = !deviceReady);
   }
   function invalidatePreview() { ++generation; previewReady = false; $('preview').textContent = 'Preparing preview…'; syncButtons(); }
   function showContent() {
-    const isImage = $('image-mode').checked;
+    const isLibrary = $('library-mode').checked;
+    const isImage = $('image-mode').checked || isLibrary;
     $('text-panel').hidden = isImage; $('image-panel').hidden = !isImage;
+    $('library-panel').hidden = !isLibrary; $('upload-controls').hidden = isLibrary;
     $('preview-help').textContent = isImage
       ? 'This is the exact black-and-white bitmap sent to the printer. Simple, high-contrast images work best on small labels.'
       : 'Text shrinks to fit. Add line breaks for multiple lines.';
   }
-  function notice(message, error = false) { $('notice').textContent = message; $('notice').className = error ? 'error' : ''; }
-  async function api(path, data) {
-    const response = await fetch('/api/' + path, { method: data === undefined ? 'GET' : 'POST', headers: { 'X-Print-Token': token, 'Content-Type': 'application/json' }, body: data === undefined ? undefined : JSON.stringify(data) });
-    if (!response.ok) { const result = await response.json().catch(() => ({})); throw new Error(result.error || (response.status === 404 ? 'Restart the bridge to load the updated printer controls.' : 'Request failed.')); }
+  function notice(message, error = false) { $('notice').textContent = message; $('notice').className = error ? 'error' : ''; $('library-feedback').textContent = message; }
+  async function api(path, data, method) {
+    const response = await fetch('/api/' + path, { method: method || (data === undefined ? 'GET' : 'POST'), headers: { 'X-Print-Token': token, 'Content-Type': 'application/json' }, body: data === undefined ? undefined : JSON.stringify(data) });
+    if (!response.ok) { const result = await response.json().catch(() => ({})); throw new Error(result.error || (response.status === 404 ? 'Restart the bridge to load the updated interface.' : 'Request failed.')); }
     return response;
   }
   function label() {
     const data = Object.fromEntries(['length_mm', 'width_mm', 'copies', 'gap_mm', 'density'].map(id => [id, Number($(id).value)]));
-    if ($('image-mode').checked) {
-      if (!imageData) throw new Error('Choose an image or try the rocket sample.');
-      Object.assign(data, { image: imageData, image_fit: $('image_fit').value,
+    if ($('image-mode').checked || $('library-mode').checked) {
+      if ($('library-mode').checked) {
+        if (!selectedLibrary) throw new Error('Select an image from the library.');
+        data.library_id = selectedLibrary;
+      } else {
+        if (!imageData) throw new Error('Choose an image to upload.');
+        data.image = imageData;
+      }
+      Object.assign(data, { image_fit: $('image_fit').value,
         image_mode: $('image_mode').value, image_rotation: Number($('image_rotation').value) });
     } else data.text = $('text').value;
     return data;
@@ -244,25 +294,116 @@
     const file = $('image-file').files[0];
     if (file) loadImage(file, file.name);
   };
-  $('sample').onclick = () => action(async () => {
-    const response = await fetch('/assets/openmoji-rocket.png');
-    if (!response.ok) throw new Error('Cannot load the bundled sample image.');
-    $('image-file').value = '';
-    await loadImage(await response.blob(), 'OpenMoji rocket');
-    notice('Sample loaded. Check the preview, then print when ready.');
-  });
-  $('label-form').onsubmit = event => {
-    event.preventDefault();
-    if (busy || !previewReady || !connectionState.connected || !connectionState.ready) return;
-    printerAction('preparing', async () => { await api('print', label()); notice('Sent to the printer. Check your label.'); });
+  function renderLibrary() {
+    $('library-categories').replaceChildren(...['All', ...new Set(libraryItems.map(item => item.category))].map(category => {
+      const button = document.createElement('button'); button.type = 'button'; button.textContent = category;
+      button.setAttribute('aria-pressed', category === libraryCategory);
+      button.onclick = () => { libraryCategory = category; renderLibrary(); };
+      return button;
+    }));
+    const query = $('library-search').value.trim().toLowerCase();
+    const matches = libraryItems.filter(item => (libraryCategory === 'All' || item.category === libraryCategory) &&
+      (item.name + ' ' + item.id + ' ' + item.keywords).toLowerCase().includes(query));
+    $('library-count').textContent = matches.length ? matches.length + (matches.length === 1 ? ' image' : ' images') : 'No images match. Try another word or category.';
+    $('library-grid').replaceChildren(...matches.map(item => {
+      const button = document.createElement('button'); button.type = 'button'; button.className = 'library-image';
+      button.setAttribute('aria-pressed', item.id === selectedLibrary);
+      const image = new Image(); image.src = item.src; image.alt = ''; image.loading = 'lazy';
+      const name = document.createElement('span'); name.textContent = item.name;
+      button.append(image, name); button.onclick = () => selectLibrary(item); return button;
+    }));
+    const selected = libraryItems.find(item => item.id === selectedLibrary);
+    $('library-selected').textContent = selected ? selected.name + ' selected' : 'Select an image';
+    $('print-library').textContent = selected ? 'Print ' + selected.name : 'Print selected image';
+    syncButtons();
+  }
+  async function selectLibrary(item) {
+    selectedLibrary = item.id; $('library-mode').checked = true; showContent();
+    $('image_fit').value = 'contain'; $('image_mode').value = 'threshold'; $('image_rotation').value = '0';
+    renderLibrary(); await updatePreview();
+    if (selectedLibrary === item.id && $('library-mode').checked && previewReady) notice(item.name + ' selected. Check the preview, then print.');
+  }
+  async function loadLibrary() {
+    try { libraryItems = (await (await api('library')).json()).images; renderLibrary(); }
+    catch (error) { $('library-count').textContent = error.message; }
+  }
+  function pruneHistoryImages() {
+    for (const [id, url] of historyUrls) {
+      if (!historyEntries.some(entry => entry.id === id)) { URL.revokeObjectURL(url); historyUrls.delete(id); }
+    }
+  }
+  function loadHistoryImage(entry, image) {
+    image.dataset.historyImage = entry.id;
+    if (historyUrls.has(entry.id)) { image.src = historyUrls.get(entry.id); return; }
+    if (!historyImageRequests.has(entry.id)) {
+      const pending = api('history/' + entry.id + '/image').then(response => response.blob()).then(blob => {
+        if (!historyEntries.some(item => item.id === entry.id)) return;
+        const url = URL.createObjectURL(blob); historyUrls.set(entry.id, url);
+        document.querySelectorAll('[data-history-image="' + entry.id + '"]').forEach(target => target.src = url);
+      }).catch(() => { image.alt = 'Preview unavailable'; }).finally(() => historyImageRequests.delete(entry.id));
+      historyImageRequests.set(entry.id, pending);
+    }
+  }
+  function renderHistory() {
+    pruneHistoryImages();
+    $('history-grid').replaceChildren(...historyEntries.map(entry => {
+      const card = document.createElement('article'); card.className = 'history-item';
+      const image = new Image(); image.alt = 'Preview of ' + entry.title; loadHistoryImage(entry, image);
+      const title = document.createElement('p'); title.className = 'history-title'; title.textContent = entry.title;
+      const detail = document.createElement('small');
+      detail.textContent = entry.width_mm + ' × ' + entry.length_mm + ' mm · sent ' + entry.copies + (entry.copies === 1 ? ' copy' : ' copies') + ' · ' + new Date(entry.sent_at).toLocaleString();
+      const buttons = document.createElement('div'); buttons.className = 'row';
+      const reprint = document.createElement('button'); reprint.type = 'button'; reprint.className = 'history-reprint'; reprint.textContent = 'Reprint 1 copy';
+      reprint.setAttribute('aria-label', 'Reprint ' + entry.title + ', 1 copy');
+      reprint.onclick = () => printerAction('preparing', async () => {
+        const result = await (await api('history/' + entry.id + '/print', {copies:1})).json();
+        notice(result.warning || 'Sent one saved label to the printer.'); await loadHistory();
+      });
+      const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'delete'; remove.textContent = 'Delete';
+      remove.setAttribute('aria-label', 'Delete ' + entry.title + ' from history');
+      remove.onclick = () => action(async () => {
+        await api('history/' + entry.id, undefined, 'DELETE'); await loadHistory();
+        $('history-notice').textContent = 'Saved label deleted.'; notice('Saved label deleted.');
+      });
+      buttons.append(reprint, remove); card.append(image, title, detail, buttons); return card;
+    }));
+    $('history-more').hidden = !historyHasMore;
+    if (!historyEntries.length) $('history-notice').textContent = 'No saved labels yet. Sent labels will appear here.';
+    syncButtons();
+  }
+  async function loadHistory(append = false) {
+    const current = ++historyGeneration;
+    try {
+      const result = await (await api('history?limit=12&offset=' + (append ? historyEntries.length : 0))).json();
+      if (current !== historyGeneration) return;
+      historyEntries = append ? [...historyEntries, ...result.entries.filter(entry => !historyEntries.some(old => old.id === entry.id))] : result.entries;
+      historyHasMore = result.has_more; $('history-notice').textContent = ''; renderHistory();
+    } catch (error) { if (current === historyGeneration) $('history-notice').textContent = error.message; }
+  }
+  $('history-refresh').onclick = () => action(() => loadHistory());
+  $('history-more').onclick = () => action(() => loadHistory(true));
+  $('history-clear').onclick = () => {
+    if (!confirm('Delete all saved labels from print history?')) return;
+    action(async () => { await api('history', undefined, 'DELETE'); await loadHistory(); notice('Print history cleared.'); });
   };
+  function printCurrent(event) {
+    if (event) event.preventDefault();
+    if (busy || !previewReady || !connectionState.connected || !connectionState.ready) return;
+    printerAction('preparing', async () => {
+      const result = await (await api('print', label())).json();
+      notice(result.warning || 'Sent to the printer. Check your label.'); await loadHistory();
+    });
+  }
+  $('label-form').onsubmit = printCurrent;
+  $('print-library').onclick = () => printCurrent();
   $('label-form').oninput = event => {
+    if (event.target.id === 'library-search') { renderLibrary(); return; }
     if (event.target.id === 'image-file') return;
     showContent(); invalidatePreview();
     clearTimeout(previewTimer); previewTimer = setTimeout(updatePreview, 300);
   };
   if (!token) notice('Open the private print link shown on the bridge computer to get started.', true);
-  else { updatePreview(); pollConnection(); }
+  else { updatePreview(); pollConnection(); loadLibrary(); loadHistory(); }
   document.addEventListener('visibilitychange', () => { if (!document.hidden && token) pollConnection(); });
 </script>
 </html>
