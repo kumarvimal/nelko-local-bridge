@@ -10,6 +10,8 @@ import urllib.request
 
 from invoke import Context, Exit
 
+from image_input import decode_image
+
 from _stool import _common, bridge as commands, service
 
 
@@ -44,6 +46,28 @@ class HelperTests(unittest.TestCase):
         self.assertEqual(request.call_args.args[1]["text"], text)
         self.assertEqual(request.call_args.args[1]["copies"], 2)
         self.assertEqual(json.loads(output.getvalue()), {"sent": True, "copies": 2})
+
+    def test_image_helper_reads_local_file_and_passes_image_options(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "test.png"
+            path.write_bytes(b"test image bytes")
+            with patch.object(commands, "request", return_value=b'{"sent":true}') as request, \
+                 redirect_stdout(io.StringIO()):
+                commands.print_label.body(Context(), image=str(path), fit="cover", rotate=90, mode="dither")
+        data = request.call_args.args[1]
+        self.assertNotIn("text", data)
+        self.assertEqual(decode_image(data["image"]), b"test image bytes")
+        self.assertEqual((data["image_fit"], data["image_rotation"], data["image_mode"]),
+                         ("cover", 90, "dither"))
+
+    def test_helper_requires_exactly_one_content_source(self):
+        for options in ({}, {"text": "test", "sample": True}, {"text": "test", "image": "test.png"}):
+            with self.subTest(options=options), patch.object(commands, "request") as request:
+                with self.assertRaises(Exit):
+                    commands.print_label.body(Context(), **options)
+                request.assert_not_called()
+        sample = commands.content("", "", True, "contain", 0, "threshold")
+        self.assertTrue(decode_image(sample["image"]).startswith(b"\x89PNG"))
 
     def test_local_client_sends_private_token_directly_without_proxy(self):
         with tempfile.TemporaryDirectory() as temporary:

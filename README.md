@@ -33,7 +33,7 @@ run it in Terminal. If another copy is running, stop that copy first.
    running the bridge. You can also enable it under System Settings → Privacy &
    Security → Bluetooth / Local Network. If macOS Firewall asks, allow incoming
    connections for this local server.
-4. Enter label text, check the preview and paper dimensions, then print.
+4. Enter label text, or choose **Image** to upload artwork. Check the preview and paper dimensions, then print.
 
 The default roll is 14 × 40 mm, with a 5 mm gap. A readable roll tag updates
 the width and length when you connect. Set the gap to match your actual labels.
@@ -53,6 +53,26 @@ Use `caffeinate -i uv run bridge.py` to keep the Mac awake while the bridge runs
 Closing a laptop lid may still suspend it. The bridge does not change the P21's
 own automatic power-off setting.
 
+## Print an image
+
+Choose **Image**, then select a PNG, JPEG, WebP, or GIF from your computer or
+phone. On iPhone, save HEIC photos as JPEG first. Files can be up to 5 MiB and
+20 megapixels; animated files use their first frame. Uploads are processed in
+memory on the bridge computer and are not saved to disk.
+
+Use **Fit whole image** to preserve the entire picture with a small white margin,
+or **Fill and crop** to cover the label. Rotation is clockwise. **Sharp** works
+well for logos, line drawings, and text inside images; **Dithered** represents
+photo shades with black dots. Camera orientation is applied automatically and
+transparent areas become white. The preview shows the same monochrome pixels
+sent to the printer. The 96-dot head works best with simple, high-contrast art.
+
+For an offline test, click **Try rocket sample**, check the preview, and click
+**Print label**. The bundled rocket is unmodified artwork from
+[OpenMoji 17.0.0](https://github.com/hfg-gmuend/openmoji/tree/17.0.0), licensed under
+CC BY-SA 4.0. [Attribution and source](assets/NOTICE.txt) and the
+[full license](assets/OPENMOJI-LICENSE.txt) are included locally.
+
 ## Print from a command
 
 On the bridge computer, the helpers read the local private token automatically:
@@ -61,6 +81,10 @@ On the bridge computer, the helpers read the local private token automatically:
 uv run st bridge.status
 uv run st bridge.print --text 'Storage box' --copies 1
 uv run st bridge.preview --text 'Storage box' --output label-preview.png
+uv run st bridge.preview --sample
+uv run st bridge.print --sample
+uv run st bridge.preview --image ./photo.jpg --mode dither --output label-preview.png
+uv run st bridge.print --image ./logo.png --fit contain --rotate 90
 ```
 
 Use the token from your private link and the bridge computer's current local address:
@@ -75,8 +99,22 @@ curl http://BRIDGE-IP:8765/api/print \
 `GET /api/status` queries the printer. `POST /api/preview` accepts the same label
 JSON and returns a PNG without touching the printer. All `/api/` endpoints
 require the token header. `density` defaults to 15 (range 1–15); `copies` is 1–10.
-Labels are text-only, including multiple lines. Use **Print label** on this page
-instead of Safari's system Print menu; AirPrint is not implemented.
+Send either `text` (including multiple lines) or `image` (base64 file bytes or a
+base64 image data URL). Images accept `image_fit` (`contain` / `cover`),
+`image_mode` (`threshold` / `dither`), and `image_rotation` (0 / 90 / 180 / 270).
+Defaults are `contain`, `threshold`, and 0. The image file is sent directly in the
+JSON; the bridge does not fetch image URLs. For example, on the bridge computer:
+
+```sh
+.venv/bin/python - <<'PYTHON'
+from _stool._common import request
+from image_input import encode_image_file
+print(request("print", {"image": encode_image_file("logo.png"), "image_fit": "contain"}).decode())
+PYTHON
+```
+
+Use **Print label** on the page instead of Safari's system Print menu; AirPrint
+is not implemented.
 
 The server listens on the local network using HTTP. Use it on your trusted home
 network and do not forward its port on the router. Jobs are serialized and never
@@ -98,6 +136,8 @@ commands with `uv run`, or activate `.venv` and use `st` directly.
 | `uv run st bridge.status` | Read printer status through the running bridge |
 | `uv run st bridge.print --text 'Label'` | Print through the running bridge |
 | `uv run st bridge.preview --text 'Label'` | Save a PNG without using Bluetooth |
+| `uv run st bridge.preview --sample` | Preview the bundled OpenMoji rocket |
+| `uv run st bridge.print --image ./logo.png` | Print an image through the running bridge |
 | `uv run st service.install --linger` | Install/start a Linux user service, including boot startup |
 | `uv run st service.status` | Show Linux service status |
 | `uv run st service.restart` | Restart the Linux service |
@@ -112,7 +152,7 @@ uv run st project.test
 ```
 
 The BLE transport uses Bleak: CoreBluetooth on macOS and BlueZ/D-Bus on Linux.
-Text rasterization uses Pillow. All
+Text and image rasterization use Pillow. All
 fonts and page resources are local. The bridge connects only to the selected
 printer and accepts local HTTP requests; it makes no internet requests.
 

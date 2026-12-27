@@ -13,10 +13,14 @@ from pathlib import Path
 import secrets
 import subprocess
 import sys
+import warnings
 
 from aiohttp import web
 from bleak import BleakClient, BleakScanner
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFont, ImageOps, UnidentifiedImageError
+
+from image_input import (IMAGE_LIMIT_MESSAGE, MAX_ENCODED_IMAGE_CHARS,
+                         MAX_IMAGE_PIXELS, decode_image)
 
 ROOT = Path(__file__).resolve().parent
 STATE = ROOT / ".local-state.json"
@@ -25,6 +29,7 @@ RX = "0000ff01-0000-1000-8000-00805f9b34fb"
 HEAD_DOTS = 96
 DPI = 203
 STATE_KEY = web.AppKey("state", dict)
+RENDER_KEY = web.AppKey("render_slots", asyncio.Semaphore)
 STATUSES = {0: "Ready", 1: "Lid open", 2: "Feeding", 3: "Paper error",
             4: "No paper", 16: "Paused", 32: "Busy", 36: "Out of paper",
             48: "Low battery", 128: "Overheated", 144: "No power"}
@@ -49,9 +54,30 @@ def settings(data):
     if not isinstance(data, dict):
         raise ValueError("Send a JSON object.")
     text = data.get("text", "")
-    if not isinstance(text, str) or not text.strip() or len(text) > 500:
-        raise ValueError("Enter between 1 and 500 characters of label text.")
-    result = {"text": text.strip()}
+    if not isinstance(text, str):
+        raise ValueError("Label text must be a string.")
+    if "image" in data:
+        if text.strip():
+            raise ValueError("Choose either text or an image for this label.")
+        image = data["image"]
+        if not isinstance(image, str) or not image:
+            raise ValueError("Choose a PNG, JPEG, WebP, or GIF image.")
+        if len(image) > MAX_ENCODED_IMAGE_CHARS + 64:
+            raise ValueError(IMAGE_LIMIT_MESSAGE)
+        result = {"image": image}
+        for key, default, choices in (
+            ("image_fit", "contain", ("contain", "cover")),
+            ("image_mode", "threshold", ("threshold", "dither")),
+            ("image_rotation", 0, (0, 90, 180, 270)),
+        ):
+            value = data.get(key, default)
+            if type(value) is not type(default) or value not in choices:
+                raise ValueError(f"{key} must be one of: {', '.join(map(str, choices))}.")
+            result[key] = value
+    else:
+        if not text.strip() or len(text) > 500:
+            raise ValueError("Enter between 1 and 500 characters of label text.")
+        result = {"text": text.strip()}
     for key, default, low, high in (
         ("width_mm", 14, 12, 15), ("length_mm", 40, 10, 100),
         ("gap_mm", 5, 0, 10), ("density", 15, 1, 15), ("copies", 1, 1, 10),
@@ -79,6 +105,8 @@ def font(size):
 def render(label):
     """Landscape preview: paper length x 96-dot printable head width."""
     image = Image.new("L", (round(label["length_mm"] * DPI / 25.4), HEAD_DOTS), 255)
+    if "image" in label:
+        return render_image(label, image.size)
     draw = ImageDraw.Draw(image)
     for size in range(72, 7, -1):
         face = font(size)
@@ -90,6 +118,37 @@ def render(label):
                                 label["text"], font=face, fill=0, spacing=3, align="center")
             return image.point(lambda p: 255 if p >= 128 else 0, mode="1")
     raise ValueError("Text does not fit. Shorten it or add line breaks.")
+
+
+def render_image(label, size):
+    """Decode only local raster data, then render the exact monochrome print pixels."""
+    data = decode_image(label["image"])
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", Image.DecompressionBombWarning)
+            with Image.open(io.BytesIO(data), formats=["PNG", "JPEG", "WEBP", "GIF"]) as source:
+                if source.width * source.height > MAX_IMAGE_PIXELS:
+                    raise ValueError("Choose an image with at most 20 megapixels.")
+                # Image.open starts on the first frame of an animated image.
+                picture = ImageOps.exif_transpose(source).convert("RGBA")
+                if label["image_rotation"]:
+                    picture = picture.rotate(-label["image_rotation"], expand=True)
+                if label["image_fit"] == "cover":
+                    picture = ImageOps.fit(picture, size, method=Image.Resampling.LANCZOS)
+                else:
+                    picture = ImageOps.contain(picture, (size[0] - 8, size[1] - 8),
+                                               method=Image.Resampling.LANCZOS)
+                canvas = Image.new("RGBA", size, "white")
+                canvas.alpha_composite(picture, ((size[0] - picture.width) // 2,
+                                                 (size[1] - picture.height) // 2))
+                grayscale = canvas.convert("L")
+    except (Image.DecompressionBombError, Image.DecompressionBombWarning) as error:
+        raise ValueError("Choose an image with at most 20 megapixels.") from error
+    except (UnidentifiedImageError, OSError, SyntaxError) as error:
+        raise ValueError("Cannot read this image. Choose a valid PNG, JPEG, WebP, or GIF.") from error
+    if label["image_mode"] == "dither":
+        return grayscale.convert("1", dither=Image.Dither.FLOYDSTEINBERG)
+    return grayscale.point(lambda p: 255 if p >= 128 else 0, mode="1")
 
 
 def print_parts(label, image):
@@ -222,6 +281,8 @@ async def api_guard(request, handler):
         response = await handler(request)
     except (ValueError, json.JSONDecodeError) as error:
         response = web.json_response({"error": str(error)}, status=400)
+    except web.HTTPRequestEntityTooLarge:
+        response = web.json_response({"error": IMAGE_LIMIT_MESSAGE}, status=413)
     except web.HTTPException:
         raise
     except Exception as error:
@@ -241,6 +302,21 @@ async def body(request):
 
 async def home(_request):
     return web.FileResponse(ROOT / "index.html")
+
+
+async def asset(request):
+    name = request.match_info["name"]
+    if name not in {"openmoji-rocket.png", "NOTICE.txt", "OPENMOJI-LICENSE.txt"}:
+        raise web.HTTPNotFound()
+    return web.FileResponse(ROOT / "assets" / name)
+
+
+async def rendered_label(request):
+    label = settings(await body(request))
+    # Keep large decodes off the BLE event loop and bound peak image memory.
+    async with request.app[RENDER_KEY]:
+        image = await asyncio.to_thread(render, label)
+    return label, image
 
 
 async def printers(request):
@@ -270,15 +346,14 @@ async def status(request):
 
 
 async def preview(request):
-    image = render(settings(await body(request)))
+    _, image = await rendered_label(request)
     buffer = io.BytesIO()
     image.save(buffer, format="PNG")
     return web.Response(body=buffer.getvalue(), content_type="image/png")
 
 
 async def print_label(request):
-    label = settings(await body(request))
-    image = render(label)
+    label, image = await rendered_label(request)
     printer = request.app[PRINTER_KEY]
     async with printer.lock:
         info = await printer.status()
@@ -297,10 +372,13 @@ async def print_label(request):
 
 
 def create_app(state=None):
-    app = web.Application(middlewares=[api_guard], client_max_size=8192)
+    app = web.Application(middlewares=[api_guard],
+                          client_max_size=MAX_ENCODED_IMAGE_CHARS + 16384)
     app[STATE_KEY] = state if state is not None else load_state()
     app[PRINTER_KEY] = Printer(app[STATE_KEY])
-    app.add_routes([web.get("/", home), web.get("/api/printers", printers),
+    app[RENDER_KEY] = asyncio.Semaphore(1)
+    app.add_routes([web.get("/", home), web.get("/assets/{name}", asset),
+                    web.get("/api/printers", printers),
                     web.post("/api/select", select), web.get("/api/status", status),
                     web.post("/api/preview", preview), web.post("/api/print", print_label)])
 

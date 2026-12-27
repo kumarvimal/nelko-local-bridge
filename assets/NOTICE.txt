@@ -1,0 +1,15 @@
+Rocket sample image — OpenMoji 17.0.0
+
+File: openmoji-rocket.png (unmodified black 618 × 618 PNG, emoji U+1F680)
+Designed by OpenMoji — the open-source emoji and icon project.
+https://openmoji.org/
+
+Source: https://github.com/hfg-gmuend/openmoji/blob/17.0.0/black/618x618/1F680.png
+License: Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)
+https://creativecommons.org/licenses/by-sa/4.0/
+The full license is included in OPENMOJI-LICENSE.txt.
+
+The bridge resizes and converts images to monochrome when preparing a label.
+If you share an adapted version of this artwork, credit OpenMoji, indicate
+changes, and use the same license as required by CC BY-SA 4.0.
+This asset license applies to the artwork, not to the bridge source code.
