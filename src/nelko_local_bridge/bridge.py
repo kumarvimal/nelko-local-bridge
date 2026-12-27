@@ -265,7 +265,7 @@ PRINTER_KEY = web.AppKey("printer", Printer)
 
 
 def error_message(error):
-    message = str(error.args[0]) if error.args else type(error).__name__
+    message = str(error) or type(error).__name__
     if "Bluetooth access is denied" in message:
         if sys.platform == "darwin":
             return ("macOS denied Bluetooth access. In System Settings → Privacy & Security → "
@@ -427,7 +427,11 @@ def local_ips():
 
 def serve(host="0.0.0.0", port=DEFAULT_PORT, state_file=None):
     app = create_app(state_file=state_file)
-    print("Private print links (keep this computer running):", flush=True)
-    for ip in ["127.0.0.1"] + local_ips():
-        print(f"  http://{ip}:{port}/#token={app[STATE_KEY]['token']}", flush=True)
-    web.run_app(app, host=host, port=port, access_log=None)
+    def started(message):
+        # aiohttp calls this only after the listen socket has opened successfully.
+        print("Private print links (keep this computer running):", flush=True)
+        for ip in ["127.0.0.1"] + local_ips():
+            print(f"  http://{ip}:{port}/#token={app[STATE_KEY]['token']}", flush=True)
+        print(message, flush=True)
+
+    web.run_app(app, host=host, port=port, access_log=None, print=started)

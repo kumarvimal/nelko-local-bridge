@@ -2,6 +2,7 @@
 
 import argparse
 import asyncio
+import errno
 from importlib.metadata import version
 import json
 from pathlib import Path
@@ -9,7 +10,6 @@ import sys
 
 from .client import request
 from .config import DEFAULT_PORT
-from .errors import BridgeError
 from .image_input import encode_image_file
 
 
@@ -121,6 +121,11 @@ def main(argv=None):
         return 130
     except Exception as error:
         from .bridge import error_message
-        print(f"Error: {error_message(error)}", file=sys.stderr)
+        if args.command == "start" and isinstance(error, OSError) and error.errno == errno.EADDRINUSE:
+            message = (f"Port {args.port} is already in use. Another bridge may already be running. "
+                       "Stop the existing server before starting this bridge.")
+        else:
+            message = error_message(error)
+        print(f"Error: {message}", file=sys.stderr)
         return 1
     return 0

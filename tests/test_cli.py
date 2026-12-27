@@ -1,11 +1,18 @@
 from contextlib import redirect_stderr, redirect_stdout
 import configparser
+import errno
 import io
 import json
 from pathlib import Path
+import signal
+import socket
+import subprocess
+import sys
 import tempfile
+import time
 import unittest
 from unittest.mock import MagicMock, patch
+import urllib.error
 import urllib.request
 
 from PIL import Image
@@ -107,6 +114,64 @@ class CliTests(unittest.TestCase):
             app = bridge.create_app({"token": "test"}, state_file=state_file)
             self.assertEqual(app[bridge.PRINTER_KEY].state_file, state_file)
             self.assertFalse(state_file.exists())
+
+
+class StartupTests(unittest.TestCase):
+    def test_occupied_port_has_actionable_error_without_printing_private_links(self):
+        with socket.socket() as occupied, tempfile.TemporaryDirectory() as temporary:
+            occupied.bind(("127.0.0.1", 0))
+            occupied.listen(1)
+            port = occupied.getsockname()[1]
+            result = subprocess.run([sys.executable, "-m", "nelko_local_bridge", "start",
+                                     "--host", "127.0.0.1", "--port", str(port),
+                                     "--state-file", str(Path(temporary) / "state.json")],
+                                    cwd=temporary, capture_output=True, text=True, timeout=10)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn(f"Port {port} is already in use", result.stderr)
+        self.assertIn("Stop the existing server", result.stderr)
+        self.assertNotIn("Private print links", result.stdout)
+        self.assertNotIn("Traceback", result.stderr)
+
+    def test_successful_start_serves_page_and_reports_private_link(self):
+        with socket.socket() as reservation:
+            reservation.bind(("127.0.0.1", 0))
+            port = reservation.getsockname()[1]
+        with tempfile.TemporaryDirectory() as temporary:
+            process = subprocess.Popen([sys.executable, "-m", "nelko_local_bridge", "start",
+                                        "--host", "127.0.0.1", "--port", str(port),
+                                        "--state-file", str(Path(temporary) / "state.json")],
+                                       cwd=temporary, stdout=subprocess.PIPE,
+                                       stderr=subprocess.PIPE, text=True)
+            try:
+                opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+                for _ in range(100):
+                    if process.poll() is not None:
+                        self.fail("Bridge exited before opening its port")
+                    try:
+                        with opener.open(f"http://127.0.0.1:{port}/", timeout=1) as response:
+                            self.assertIn(b"Try rocket sample", response.read())
+                        break
+                    except urllib.error.URLError:
+                        time.sleep(0.05)
+                else:
+                    self.fail("Bridge did not open its port")
+            finally:
+                if process.poll() is None:
+                    process.send_signal(signal.SIGINT)
+                try:
+                    output, error = process.communicate(timeout=10)
+                except subprocess.TimeoutExpired:
+                    process.kill()
+                    process.communicate()
+                    raise
+        self.assertEqual(process.returncode, 0, error)
+        self.assertIn(f"http://127.0.0.1:{port}/#token=", output)
+        self.assertIn("Private print links", output)
+
+    def test_other_os_errors_keep_their_description(self):
+        message = bridge.error_message(OSError(errno.EACCES, "Permission denied"))
+        self.assertIn("Permission denied", message)
+
 
 
 class ServiceTests(unittest.TestCase):
