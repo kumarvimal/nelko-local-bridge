@@ -1,0 +1,486 @@
+{
+  "version": "OpenMoji 17.0.0",
+  "license": "CC BY-SA 4.0",
+  "images": [
+    {
+      "id": "dog",
+      "name": "Dog",
+      "category": "Animals",
+      "keywords": "puppy pet",
+      "filename": "openmoji-dog.png",
+      "code": "1F415",
+      "source": "https://raw.githubusercontent.com/hfg-gmuend/openmoji/17.0.0/black/618x618/1F415.png",
+      "sha256": "1f8e49fccdfd07cdc33aeb42f7e01652bedb53fe4ff8b186c4d9e1452297f6c6"
+    },
+    {
+      "id": "cat",
+      "name": "Cat",
+      "category": "Animals",
+      "keywords": "kitten pet",
+      "filename": "openmoji-cat.png",
+      "code": "1F408",
+      "source": "https://raw.githubusercontent.com/hfg-gmuend/openmoji/17.0.0/black/618x618/1F408.png",
+      "sha256": "28eef74a7cd5d4a3f14a7428cea19256542ecb1586de8a07cad85fd960e7cbcf"
+    },
+    {
+      "id": "rabbit",
+      "name": "Rabbit",
+      "category": "Animals",
+      "keywords": "bunny",
+      "filename": "openmoji-rabbit.png",
+      "code": "1F407",
+      "source": "https://raw.githubusercontent.com/hfg-gmuend/openmoji/17.0.0/black/618x618/1F407.png",
+      "sha256": "3e2bbd2f30cebf362772d73c390458a2b2c65b13648a9f53370e3c593f5a50de"
+    },
+    {
+      "id": "bear",
+      "name": "Bear",
+      "category": "Animals",
+      "keywords": "teddy",
+      "filename": "openmoji-bear.png",
+      "code": "1F43B",
+      "source": "https://raw.githubusercontent.com/hfg-gmuend/openmoji/17.0.0/black/618x618/1F43B.png",
+      "sha256": "ffc0c166fa27a720cdbd7bc60e133252c5fb89d3a71a8487b62f3daab16208f5"
+    },
+    {
+      "id": "fox",
+      "name": "Fox",
+      "category": "Animals",
+      "keywords": "animal",
+      "filename": "openmoji-fox.png",
+      "code": "1F98A",
+      "source": "https://raw.githubusercontent.com/hfg-gmuend/openmoji/17.0.0/black/618x618/1F98A.png",
+      "sha256": "71d16b944115283e4f89c7b1fb6cc03c9d3c7d6460b34978698e23b367585d6a"
+    },
+    {
+      "id": "panda",
+      "name": "Panda",
+      "category": "Animals",
+      "keywords": "bear",
+      "filename": "openmoji-panda.png",
+      "code": "1F43C",
+      "source": "https://raw.githubusercontent.com/hfg-gmuend/openmoji/17.0.0/black/618x618/1F43C.png",
+      "sha256": "dda847e5a1f511e095b91257fd2bcd8ae854ea823f0323c2790f3930de50156d"
+    },
+    {
+      "id": "lion",
+      "name": "Lion",
+      "category": "Animals",
+      "keywords": "animal",
+      "filename": "openmoji-lion.png",
+      "code": "1F981",
+      "source": "https://raw.githubusercontent.com/hfg-gmuend/openmoji/17.0.0/black/618x618/1F981.png",
+      "sha256": "f6d11b405b94442f8d1546cbbf1f8a8475688b12f2ceb09be2c6dfcc21222a44"
+    },
+    {
+      "id": "elephant",
+      "name": "Elephant",
+      "category": "Animals",
+      "keywords": "animal",
+      "filename": "openmoji-elephant.png",
+      "code": "1F418",
+      "source": "https://raw.githubusercontent.com/hfg-gmuend/openmoji/17.0.0/black/618x618/1F418.png",
+      "sha256": "8052d472a5a85cb3e4f8b7df215e687f3ec4b494716146c8ad44997dfe5fedac"
+    },
+    {
+      "id": "giraffe",
+      "name": "Giraffe",
+      "category": "Animals",
+      "keywords": "animal",
+      "filename": "openmoji-giraffe.png",
+      "code": "1F992",
+      "source": "https://raw.githubusercontent.com/hfg-gmuend/openmoji/17.0.0/black/618x618/1F992.png",
+      "sha256": "1d64c6da153cd0ba0da786266172f4df643bfbc10586e4dbf91dae9289c81f19"
+    },
+    {
+      "id": "monkey",
+      "name": "Monkey",
+      "category": "Animals",
+      "keywords": "animal",
+      "filename": "openmoji-monkey.png",
+      "code": "1F412",
+      "source": "https://raw.githubusercontent.com/hfg-gmuend/openmoji/17.0.0/black/618x618/1F412.png",
+      "sha256": "f4b3316d1aef7ad2e645603b47ead683130bb2dba6e7f970f629439dd40aec32"
+    },
+    {
+      "id": "bird",
+      "name": "Bird",
+      "category": "Animals",
+      "keywords": "animal",
+      "filename": "openmoji-bird.png",
+      "code": "1F426",
+      "source": "https://raw.githubusercontent.com/hfg-gmuend/openmoji/17.0.0/black/618x618/1F426.png",
+      "sha256": "ce3bb5506d690da5dc9fb2f8fa2f4fd1a19401c5a23a6c08ac4ceb4b998c4550"
+    },
+    {
+      "id": "penguin",
+      "name": "Penguin",
+      "category": "Animals",
+      "keywords": "bird",
+      "filename": "openmoji-penguin.png",
+      "code": "1F427",
+      "source": "https://raw.githubusercontent.com/hfg-gmuend/openmoji/17.0.0/black/618x618/1F427.png",
+      "sha256": "2cffdef454624c07fe374ed8967308d20282831f5e2d32b547f5a31683862a7d"
+    },
+    {
+      "id": "owl",
+      "name": "Owl",
+      "category": "Animals",
+      "keywords": "bird",
+      "filename": "openmoji-owl.png",
+      "code": "1F989",
+      "source": "https://raw.githubusercontent.com/hfg-gmuend/openmoji/17.0.0/black/618x618/1F989.png",
+      "sha256": "d514491976c4795475d63f450e49f25c19cec29fd86b63f4231c69ff2488d45d"
+    },
+    {
+      "id": "fish",
+      "name": "Fish",
+      "category": "Animals",
+      "keywords": "sea",
+      "filename": "openmoji-fish.png",
+      "code": "1F41F",
+      "source": "https://raw.githubusercontent.com/hfg-gmuend/openmoji/17.0.0/black/618x618/1F41F.png",
+      "sha256": "7fa1b9e765e0da5145b49aaf23c28e51ca05b52e574046b7c9793ee9db0d039c"
+    },
+    {
+      "id": "turtle",
+      "name": "Turtle",
+      "category": "Animals",
+      "keywords": "animal",
+      "filename": "openmoji-turtle.png",
+      "code": "1F422",
+      "source": "https://raw.githubusercontent.com/hfg-gmuend/openmoji/17.0.0/black/618x618/1F422.png",
+      "sha256": "6cd704d3f409581ee265a673300a19c14e49b20de7b66d0254bd86a054e213d5"
+    },
+    {
+      "id": "butterfly",
+      "name": "Butterfly",
+      "category": "Animals",
+      "keywords": "insect",
+      "filename": "openmoji-butterfly.png",
+      "code": "1F98B",
+      "source": "https://raw.githubusercontent.com/hfg-gmuend/openmoji/17.0.0/black/618x618/1F98B.png",
+      "sha256": "787dda086ba6df0ba1f0f0b4109740e031447afba3ce09bb58c936f73545cf49"
+    },
+    {
+      "id": "flower",
+      "name": "Flower",
+      "category": "Nature",
+      "keywords": "blossom daisy",
+      "filename": "openmoji-flower.png",
+      "code": "1F33C",
+      "source": "https://raw.githubusercontent.com/hfg-gmuend/openmoji/17.0.0/black/618x618/1F33C.png",
+      "sha256": "0f994614a4f1eb53377094edba914885fb03c3abd71f632abada790da4a311c0"
+    },
+    {
+      "id": "leaf",
+      "name": "Leaf",
+      "category": "Nature",
+      "keywords": "plant",
+      "filename": "openmoji-leaf.png",
+      "code": "1F343",
+      "source": "https://raw.githubusercontent.com/hfg-gmuend/openmoji/17.0.0/black/618x618/1F343.png",
+      "sha256": "7104fe2d87a54ceabdc826b67453989b3eee284bdb92bec20327d9d4e08f0446"
+    },
+    {
+      "id": "tree",
+      "name": "Tree",
+      "category": "Nature",
+      "keywords": "plant forest",
+      "filename": "openmoji-tree.png",
+      "code": "1F333",
+      "source": "https://raw.githubusercontent.com/hfg-gmuend/openmoji/17.0.0/black/618x618/1F333.png",
+      "sha256": "91646228010844931be8607ac869df0d1aab9af5de5c2258e658e9e6a2784635"
+    },
+    {
+      "id": "sun",
+      "name": "Sun",
+      "category": "Nature",
+      "keywords": "weather",
+      "filename": "openmoji-sun.png",
+      "code": "2600",
+      "source": "https://raw.githubusercontent.com/hfg-gmuend/openmoji/17.0.0/black/618x618/2600.png",
+      "sha256": "db5861fe4c1994a436b35430c8e0c030e447b699361662b3ce99320fe3743145"
+    },
+    {
+      "id": "moon",
+      "name": "Moon",
+      "category": "Nature",
+      "keywords": "night",
+      "filename": "openmoji-moon.png",
+      "code": "1F319",
+      "source": "https://raw.githubusercontent.com/hfg-gmuend/openmoji/17.0.0/black/618x618/1F319.png",
+      "sha256": "987d94ab34c4747b915fda6e697bea2a6b840f3b3bf82e652521a16b7a47dad6"
+    },
+    {
+      "id": "snowflake",
+      "name": "Snowflake",
+      "category": "Nature",
+      "keywords": "winter cold",
+      "filename": "openmoji-snowflake.png",
+      "code": "2744",
+      "source": "https://raw.githubusercontent.com/hfg-gmuend/openmoji/17.0.0/black/618x618/2744.png",
+      "sha256": "3c77229d03a1aa63138bb34bfda8bd9ffeac7fe726279c879d0bf6f69a6d2ef4"
+    },
+    {
+      "id": "water",
+      "name": "Water drop",
+      "category": "Nature",
+      "keywords": "water droplet",
+      "filename": "openmoji-water.png",
+      "code": "1F4A7",
+      "source": "https://raw.githubusercontent.com/hfg-gmuend/openmoji/17.0.0/black/618x618/1F4A7.png",
+      "sha256": "4b448d6a9106268bab1d44f05470dda231f48ccc8780480f5c2d70e41eb7afbb"
+    },
+    {
+      "id": "fire",
+      "name": "Fire",
+      "category": "Nature",
+      "keywords": "flame hot",
+      "filename": "openmoji-fire.png",
+      "code": "1F525",
+      "source": "https://raw.githubusercontent.com/hfg-gmuend/openmoji/17.0.0/black/618x618/1F525.png",
+      "sha256": "9b2cdae7739a953b38b8c1efbf2351a9a2fe3af69b17351b9ad86e3aa5676e6a"
+    },
+    {
+      "id": "heart",
+      "name": "Heart",
+      "category": "Symbols",
+      "keywords": "love",
+      "filename": "openmoji-heart.png",
+      "code": "2764",
+      "source": "https://raw.githubusercontent.com/hfg-gmuend/openmoji/17.0.0/black/618x618/2764.png",
+      "sha256": "2efbb4619acdc014c857a518a7a0eb59fc803b4e0da68f60e169a188e431b70b"
+    },
+    {
+      "id": "star",
+      "name": "Star",
+      "category": "Symbols",
+      "keywords": "favorite",
+      "filename": "openmoji-star.png",
+      "code": "2B50",
+      "source": "https://raw.githubusercontent.com/hfg-gmuend/openmoji/17.0.0/black/618x618/2B50.png",
+      "sha256": "70124474c646474c718f5f08ff861c7b8ef04820f1d44418795533a758da63e4"
+    },
+    {
+      "id": "check",
+      "name": "Check mark",
+      "category": "Symbols",
+      "keywords": "yes tick done",
+      "filename": "openmoji-check.png",
+      "code": "2714",
+      "source": "https://raw.githubusercontent.com/hfg-gmuend/openmoji/17.0.0/black/618x618/2714.png",
+      "sha256": "cac43e67f2f23e5e7a82380b27dc0c7759f286231def0507c6b476bdee2c5ced"
+    },
+    {
+      "id": "cross",
+      "name": "Cross",
+      "category": "Symbols",
+      "keywords": "no cancel x",
+      "filename": "openmoji-cross.png",
+      "code": "274C",
+      "source": "https://raw.githubusercontent.com/hfg-gmuend/openmoji/17.0.0/black/618x618/274C.png",
+      "sha256": "019a3830613e64cecf7367ee0a60efe3b138c5c37c813653e689bc83ee2a692a"
+    },
+    {
+      "id": "warning",
+      "name": "Warning",
+      "category": "Symbols",
+      "keywords": "caution alert",
+      "filename": "openmoji-warning.png",
+      "code": "26A0",
+      "source": "https://raw.githubusercontent.com/hfg-gmuend/openmoji/17.0.0/black/618x618/26A0.png",
+      "sha256": "bc5f1879e4858a5c5a2301ada6be2d76db00d7b318ca9ac43d00ff65cb3229f5"
+    },
+    {
+      "id": "recycle",
+      "name": "Recycle",
+      "category": "Symbols",
+      "keywords": "recycling",
+      "filename": "openmoji-recycle.png",
+      "code": "267B",
+      "source": "https://raw.githubusercontent.com/hfg-gmuend/openmoji/17.0.0/black/618x618/267B.png",
+      "sha256": "c7d53a32132691c4e8855e2ed50ca6123d180a73aeb7f239df4cdf18cc71c317"
+    },
+    {
+      "id": "arrow-right",
+      "name": "Right arrow",
+      "category": "Symbols",
+      "keywords": "direction",
+      "filename": "openmoji-arrow-right.png",
+      "code": "27A1",
+      "source": "https://raw.githubusercontent.com/hfg-gmuend/openmoji/17.0.0/black/618x618/27A1.png",
+      "sha256": "519d4853febab8ffcf9eeadcad4f104199a8ff57ac2107efc6aa71925fcaace5"
+    },
+    {
+      "id": "lightning",
+      "name": "Lightning",
+      "category": "Symbols",
+      "keywords": "electric power",
+      "filename": "openmoji-lightning.png",
+      "code": "26A1",
+      "source": "https://raw.githubusercontent.com/hfg-gmuend/openmoji/17.0.0/black/618x618/26A1.png",
+      "sha256": "bf115b35a0526f43e70e57d57449145af86c123711b80d9582a7e8f8db8e7624"
+    },
+    {
+      "id": "smile",
+      "name": "Smile",
+      "category": "Symbols",
+      "keywords": "happy face",
+      "filename": "openmoji-smile.png",
+      "code": "1F642",
+      "source": "https://raw.githubusercontent.com/hfg-gmuend/openmoji/17.0.0/black/618x618/1F642.png",
+      "sha256": "8b31ff9ace104ea0e23060bb4c6b084bc088438b8143594007b729672ced03b3"
+    },
+    {
+      "id": "paw",
+      "name": "Paw prints",
+      "category": "Symbols",
+      "keywords": "pet dog cat",
+      "filename": "openmoji-paw.png",
+      "code": "1F43E",
+      "source": "https://raw.githubusercontent.com/hfg-gmuend/openmoji/17.0.0/black/618x618/1F43E.png",
+      "sha256": "15a12c45dbaddb6c197d217c809d4ccef0386800bc037269ad50c656ce48eb37"
+    },
+    {
+      "id": "peace",
+      "name": "Peace",
+      "category": "Symbols",
+      "keywords": "symbol",
+      "filename": "openmoji-peace.png",
+      "code": "262E",
+      "source": "https://raw.githubusercontent.com/hfg-gmuend/openmoji/17.0.0/black/618x618/262E.png",
+      "sha256": "4fccf68e1a07f959b1ad04bd974b0d9c94684d88ba92d8ee716eff9f84894730"
+    },
+    {
+      "id": "infinity",
+      "name": "Infinity",
+      "category": "Symbols",
+      "keywords": "forever symbol",
+      "filename": "openmoji-infinity.png",
+      "code": "267E",
+      "source": "https://raw.githubusercontent.com/hfg-gmuend/openmoji/17.0.0/black/618x618/267E.png",
+      "sha256": "14e95e9dc85e5847d3e48c4629a174d869edae821ba19fdacd7f69de1e716e1f"
+    },
+    {
+      "id": "home",
+      "name": "Home",
+      "category": "Everyday",
+      "keywords": "house",
+      "filename": "openmoji-home.png",
+      "code": "1F3E0",
+      "source": "https://raw.githubusercontent.com/hfg-gmuend/openmoji/17.0.0/black/618x618/1F3E0.png",
+      "sha256": "56d16a1623a0a43f061b6aad3bfabe21c44f83b248054f2977b3ad44a67630b8"
+    },
+    {
+      "id": "key",
+      "name": "Key",
+      "category": "Everyday",
+      "keywords": "door",
+      "filename": "openmoji-key.png",
+      "code": "1F511",
+      "source": "https://raw.githubusercontent.com/hfg-gmuend/openmoji/17.0.0/black/618x618/1F511.png",
+      "sha256": "c23831fa5897f89fe954263d54e2e867022636fa63a669ceca7aa4651ad51297"
+    },
+    {
+      "id": "lock",
+      "name": "Lock",
+      "category": "Everyday",
+      "keywords": "secure",
+      "filename": "openmoji-lock.png",
+      "code": "1F512",
+      "source": "https://raw.githubusercontent.com/hfg-gmuend/openmoji/17.0.0/black/618x618/1F512.png",
+      "sha256": "147df08b616cc53f5c60ef5dbc8585028b0dfaaa455a4d83675bb00c4c765f90"
+    },
+    {
+      "id": "book",
+      "name": "Book",
+      "category": "Everyday",
+      "keywords": "reading",
+      "filename": "openmoji-book.png",
+      "code": "1F4D6",
+      "source": "https://raw.githubusercontent.com/hfg-gmuend/openmoji/17.0.0/black/618x618/1F4D6.png",
+      "sha256": "e3211c9afee40f8ef04cff45b31b976f61e6d0ae76cb08ae542bd84977fdfc4a"
+    },
+    {
+      "id": "pencil",
+      "name": "Pencil",
+      "category": "Everyday",
+      "keywords": "writing school",
+      "filename": "openmoji-pencil.png",
+      "code": "270F",
+      "source": "https://raw.githubusercontent.com/hfg-gmuend/openmoji/17.0.0/black/618x618/270F.png",
+      "sha256": "2f397a2411a8b7e0f8d98d078cf86a5e90c1835b6ff031eddbacf00718e45ffc"
+    },
+    {
+      "id": "scissors",
+      "name": "Scissors",
+      "category": "Everyday",
+      "keywords": "cut craft",
+      "filename": "openmoji-scissors.png",
+      "code": "2702",
+      "source": "https://raw.githubusercontent.com/hfg-gmuend/openmoji/17.0.0/black/618x618/2702.png",
+      "sha256": "6af49a175bc706897d93f8d42c1aeed0e48e8a193b8d20a90737d416984e7ebf"
+    },
+    {
+      "id": "envelope",
+      "name": "Envelope",
+      "category": "Everyday",
+      "keywords": "mail letter",
+      "filename": "openmoji-envelope.png",
+      "code": "2709",
+      "source": "https://raw.githubusercontent.com/hfg-gmuend/openmoji/17.0.0/black/618x618/2709.png",
+      "sha256": "783930002d93aa15ea0a17a14afd99b945d744a0ef8cf1d2e9a21b3522dc060f"
+    },
+    {
+      "id": "phone",
+      "name": "Phone",
+      "category": "Everyday",
+      "keywords": "telephone call",
+      "filename": "openmoji-phone.png",
+      "code": "260E",
+      "source": "https://raw.githubusercontent.com/hfg-gmuend/openmoji/17.0.0/black/618x618/260E.png",
+      "sha256": "e249b99cb0bd42499d07d7e9546f67092a2ba14f60d76700d423a750c2df9435"
+    },
+    {
+      "id": "coffee",
+      "name": "Coffee",
+      "category": "Everyday",
+      "keywords": "tea cup",
+      "filename": "openmoji-coffee.png",
+      "code": "2615",
+      "source": "https://raw.githubusercontent.com/hfg-gmuend/openmoji/17.0.0/black/618x618/2615.png",
+      "sha256": "8e555a1deb0dc99d960fb3e94f7ea01bb3af237e1f4ddc8d06faaf26e52b218c"
+    },
+    {
+      "id": "gift",
+      "name": "Gift",
+      "category": "Everyday",
+      "keywords": "present birthday",
+      "filename": "openmoji-gift.png",
+      "code": "1F381",
+      "source": "https://raw.githubusercontent.com/hfg-gmuend/openmoji/17.0.0/black/618x618/1F381.png",
+      "sha256": "d84751f3111b6e2e5bed487e34c1f67cfd17ec6ef6acae78bdeb2fad7ce23ba1"
+    },
+    {
+      "id": "bicycle",
+      "name": "Bicycle",
+      "category": "Everyday",
+      "keywords": "bike transport",
+      "filename": "openmoji-bicycle.png",
+      "code": "1F6B2",
+      "source": "https://raw.githubusercontent.com/hfg-gmuend/openmoji/17.0.0/black/618x618/1F6B2.png",
+      "sha256": "6a560f5cd745ad7fbd063980daf21ef20d810a21bfa95946b468d7ae87cb0f98"
+    },
+    {
+      "id": "rocket",
+      "name": "Rocket",
+      "category": "Everyday",
+      "keywords": "space",
+      "filename": "openmoji-rocket.png",
+      "code": "1F680",
+      "source": "https://raw.githubusercontent.com/hfg-gmuend/openmoji/17.0.0/black/618x618/1F680.png",
+      "sha256": "6cbedf1d4a38ea8d0e1029f86badd9e4d4102c404ef9f104d880a5e670285eef"
+    }
+  ]
+}

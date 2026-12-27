@@ -1,6 +1,7 @@
 """The local HTTP server, label rendering, and P21 Bluetooth transport."""
 
 import asyncio
+import base64
 import hmac
 import io
 import ipaddress
@@ -20,8 +21,10 @@ from bleak import BleakClient, BleakScanner
 from PIL import Image, ImageDraw, ImageFont, ImageOps, UnidentifiedImageError
 
 from .config import DEFAULT_PORT, state_path
+from .history import HistoryNotFound, HistoryStore, PAPER_KEYS
+from . import library
 from .image_input import (IMAGE_LIMIT_MESSAGE, MAX_ENCODED_IMAGE_CHARS,
-                         MAX_IMAGE_PIXELS, decode_image)
+                         MAX_IMAGE_PIXELS, decode_image, encode_image_file)
 
 ROOT = Path(__file__).resolve().parent
 TX = "0000ff02-0000-1000-8000-00805f9b34fb"
@@ -31,6 +34,7 @@ DPI = 203
 STATUS_REFRESH_SECONDS = 3
 STATE_KEY = web.AppKey("state", dict)
 RENDER_KEY = web.AppKey("render_slots", asyncio.Semaphore)
+HISTORY_KEY = web.AppKey("history", HistoryStore)
 STATUSES = {0: "Ready", 1: "Lid open", 2: "Feeding", 3: "Paper error",
             4: "No paper", 16: "Paused", 32: "Busy", 36: "Out of paper",
             48: "Low battery", 128: "Overheated", 144: "No power"}
@@ -62,6 +66,11 @@ def settings(data):
     text = data.get("text", "")
     if not isinstance(text, str):
         raise ValueError("Label text must be a string.")
+    if "library_id" in data:
+        if text.strip() or "image" in data:
+            raise ValueError("Choose exactly one of text, image, or library_id.")
+        artwork = library.item(data["library_id"])
+        data = {**data, "image": encode_image_file(library.ASSETS / artwork["filename"])}
     if "image" in data:
         if text.strip():
             raise ValueError("Choose either text or an image for this label.")
@@ -71,6 +80,8 @@ def settings(data):
         if len(image) > MAX_ENCODED_IMAGE_CHARS + 64:
             raise ValueError(IMAGE_LIMIT_MESSAGE)
         result = {"image": image}
+        if "library_id" in data:
+            result["library_id"] = data["library_id"]
         for key, default, choices in (
             ("image_fit", "contain", ("contain", "cover")),
             ("image_mode", "threshold", ("threshold", "dither")),
@@ -343,6 +354,8 @@ async def api_guard(request, handler):
             return web.json_response({"error": "Open the private print link shown on the bridge computer."}, status=401)
     try:
         response = await handler(request)
+    except HistoryNotFound as error:
+        response = web.json_response({"error": str(error)}, status=404)
     except (ValueError, json.JSONDecodeError) as error:
         response = web.json_response({"error": str(error)}, status=400)
     except web.HTTPRequestEntityTooLarge:
@@ -370,7 +383,7 @@ async def home(_request):
 
 async def asset(request):
     name = request.match_info["name"]
-    if name not in {"openmoji-rocket.png", "NOTICE.txt", "OPENMOJI-LICENSE.txt"}:
+    if name not in library.asset_names():
         raise web.HTTPNotFound()
     return web.FileResponse(ROOT / "assets" / name)
 
@@ -446,6 +459,16 @@ async def preview(request):
 
 async def print_label(request):
     label, image = await rendered_label(request)
+    if "library_id" in label:
+        source = (library.item(label["library_id"])["name"], "library")
+    elif "text" in label:
+        source = (label["text"].splitlines()[0][:80], "text")
+    else:
+        source = ("Uploaded image", "image")
+    return await send_label(request, label, image, source)
+
+
+async def send_label(request, label, image, source):
     printer = request.app[PRINTER_KEY]
     async with printer.lock:
         info = await printer.status()
@@ -467,7 +490,56 @@ async def print_label(request):
             printer.activity = "idle"
             printer.checked_at = 0  # Read the device again immediately after the job.
     # P21 has no print-completion acknowledgement. Do not claim physical success.
-    return web.json_response({"sent": True, "copies": label["copies"]})
+    result = {"sent": True, "copies": label["copies"]}
+    try:
+        result["history_id"] = await asyncio.to_thread(request.app[HISTORY_KEY].add, label, image, *source)
+    except Exception:
+        # The job is already sent. Never turn a history/disk error into a failed
+        # print response, which could encourage a duplicate physical print.
+        logging.exception("Label sent but print history could not be saved")
+        result.update(history_saved=False, warning="Label sent, but history could not be saved.")
+    return web.json_response(result)
+
+
+async def image_library(_request):
+    return web.json_response({"images": library.public_images()})
+
+
+async def history_list(request):
+    limit = int(request.query.get("limit", "12"))
+    offset = int(request.query.get("offset", "0"))
+    if not 1 <= limit <= 50 or offset < 0:
+        raise ValueError("Use a history limit of 1–50 and an offset of zero or more.")
+    return web.json_response(await asyncio.to_thread(request.app[HISTORY_KEY].list, limit, offset))
+
+
+async def history_image(request):
+    entry = await asyncio.to_thread(request.app[HISTORY_KEY].get, request.match_info["id"])
+    return web.Response(body=entry["image"], content_type="image/png")
+
+
+async def history_delete(request):
+    await asyncio.to_thread(request.app[HISTORY_KEY].delete, request.match_info["id"])
+    return web.json_response({"deleted": request.match_info["id"]})
+
+
+async def history_clear(request):
+    count = await asyncio.to_thread(request.app[HISTORY_KEY].clear)
+    return web.json_response({"deleted": count})
+
+
+async def history_print(request):
+    data = await body(request)
+    if not isinstance(data, dict):
+        raise ValueError("Send a JSON object.")
+    entry = await asyncio.to_thread(request.app[HISTORY_KEY].get, request.match_info["id"])
+    label = settings({"image": base64.b64encode(entry["image"]).decode("ascii"),
+                      **{key: entry[key] for key in PAPER_KEYS}, "copies": data.get("copies", 1)})
+    with Image.open(io.BytesIO(entry["image"])) as saved:
+        if saved.mode != "1" or saved.size != (round(label["length_mm"] * DPI / 25.4), HEAD_DOTS):
+            raise ValueError("The saved label bitmap is invalid.")
+        image = saved.copy()
+    return await send_label(request, label, image, (entry["title"], entry["kind"]))
 
 
 def create_app(state=None, state_file=None):
@@ -476,10 +548,16 @@ def create_app(state=None, state_file=None):
     app[STATE_KEY] = state if state is not None else load_state(state_file)
     app[PRINTER_KEY] = Printer(app[STATE_KEY], state_file)
     app[RENDER_KEY] = asyncio.Semaphore(1)
+    app[HISTORY_KEY] = HistoryStore(state_path(state_file).with_suffix(".history.sqlite3"))
     app.add_routes([web.get("/", home), web.get("/assets/{name}", asset),
                     web.get("/api/printers", printers),
                     web.post("/api/select", select), web.get("/api/status", status),
                     web.get("/api/connection", connection), web.post("/api/disconnect", disconnect),
+                    web.get("/api/library", image_library), web.get("/api/history", history_list),
+                    web.delete("/api/history", history_clear),
+                    web.get("/api/history/{id}/image", history_image),
+                    web.post("/api/history/{id}/print", history_print),
+                    web.delete("/api/history/{id}", history_delete),
                     web.post("/api/preview", preview), web.post("/api/print", print_label)])
 
     async def cleanup(application):

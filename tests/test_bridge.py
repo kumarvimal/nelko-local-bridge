@@ -2,6 +2,8 @@ import io
 import json
 from types import SimpleNamespace
 import unittest
+import tempfile
+from pathlib import Path
 from unittest.mock import AsyncMock, call, patch
 
 from aiohttp.test_utils import TestClient, TestServer
@@ -117,7 +119,10 @@ class TransportTests(unittest.IsolatedAsyncioTestCase):
 
 class ApiTests(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
-        self.app = bridge.create_app({"token": "test-secret"})
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        state_file = Path(temporary.name) / "state.json"
+        self.app = bridge.create_app({"token": "test-secret"}, state_file=state_file)
         self.client = TestClient(TestServer(self.app))
         self.addAsyncCleanup(self.client.close)
         await self.client.start_server()
@@ -161,7 +166,10 @@ class ApiTests(unittest.IsolatedAsyncioTestCase):
         printer.write = AsyncMock()
         with patch("nelko_local_bridge.bridge.asyncio.sleep", new_callable=AsyncMock):
             response = await self.client.post("/api/print", json={"text": "Test"}, headers=self.headers)
-        self.assertEqual(await response.json(), {"sent": True, "copies": 1})
+        result = await response.json()
+        self.assertTrue(result["sent"])
+        self.assertEqual(result["copies"], 1)
+        self.assertIn("history_id", result)
         self.assertEqual(printer.write.await_args_list[-1], call(b"\r\nPRINT 1\r\n"))
 
 

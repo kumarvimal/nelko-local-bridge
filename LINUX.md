@@ -73,7 +73,7 @@ from the earlier stool-based service, first preserve `.local-state.json` as
 to replace the old `bridge.py` startup command. Source files and installed Python
 packages remain local. See [README.md](README.md) for text and image printing. The bundled image and
 its license are included in Git, so `nelko-bridge preview --sample` and the
-web page's **Try rocket sample** work without internet access after installation.
+web page's **Library** work without internet access after installation.
 
 ## Linux VM testing
 

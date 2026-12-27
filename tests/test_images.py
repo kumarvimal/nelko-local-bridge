@@ -1,6 +1,8 @@
 import base64
 import io
 import unittest
+import tempfile
+from pathlib import Path
 from unittest.mock import AsyncMock, patch
 
 from aiohttp.test_utils import TestClient, TestServer
@@ -97,7 +99,10 @@ class ImageTests(unittest.TestCase):
 
 class ImageApiTests(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
-        self.app = bridge.create_app({"token": "test-secret"})
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        state_file = Path(temporary.name) / "state.json"
+        self.app = bridge.create_app({"token": "test-secret"}, state_file=state_file)
         self.client = TestClient(TestServer(self.app))
         self.addAsyncCleanup(self.client.close)
         await self.client.start_server()
@@ -115,7 +120,10 @@ class ImageApiTests(unittest.IsolatedAsyncioTestCase):
         printer.status.assert_not_awaited()
         with patch("nelko_local_bridge.bridge.asyncio.sleep", new_callable=AsyncMock):
             response = await self.client.post("/api/print", json=data, headers=self.headers)
-        self.assertEqual(await response.json(), {"sent": True, "copies": 1})
+        result = await response.json()
+        self.assertTrue(result["sent"])
+        self.assertEqual(result["copies"], 1)
+        self.assertIn("history_id", result)
         expected = preview.transpose(Image.Transpose.ROTATE_90).tobytes()
         self.assertEqual(printer.write.await_args_list[-2].args[0], expected)
         self.assertEqual(printer.write.await_args_list[-1].args[0], b"\r\nPRINT 1\r\n")

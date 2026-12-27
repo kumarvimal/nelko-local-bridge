@@ -149,7 +149,7 @@ class StartupTests(unittest.TestCase):
                         self.fail("Bridge exited before opening its port")
                     try:
                         with opener.open(f"http://127.0.0.1:{port}/", timeout=1) as response:
-                            self.assertIn(b"Try rocket sample", response.read())
+                            self.assertIn(b"Search image library", response.read())
                         break
                     except urllib.error.URLError:
                         time.sleep(0.05)

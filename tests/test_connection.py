@@ -1,6 +1,8 @@
 import asyncio
 from types import SimpleNamespace
 import unittest
+import tempfile
+from pathlib import Path
 from unittest.mock import AsyncMock, patch
 
 from aiohttp.test_utils import TestClient, TestServer
@@ -13,7 +15,10 @@ ROLL = bytes.fromhex("000c011203000301121215280f0eed03")
 
 class ConnectionTests(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
-        self.app = bridge.create_app({"token": "test-secret", "printer": "known-p21"})
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        state_file = Path(temporary.name) / "state.json"
+        self.app = bridge.create_app({"token": "test-secret", "printer": "known-p21"}, state_file=state_file)
         self.printer = self.app[bridge.PRINTER_KEY]
         self.client = TestClient(TestServer(self.app))
         self.addAsyncCleanup(self.client.close)

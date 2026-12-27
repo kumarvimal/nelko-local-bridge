@@ -11,6 +11,7 @@ import sys
 from .client import request
 from .config import DEFAULT_PORT
 from .image_input import encode_image_file
+from . import library
 
 
 def port_number(value):
@@ -38,6 +39,7 @@ def label_options(parser):
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument("--text", help="Label text; line breaks are supported")
     source.add_argument("--image", type=Path, help="PNG, JPEG, WebP or GIF file")
+    source.add_argument("--library", help="Library image ID; use nelko-bridge library to list them")
     source.add_argument("--sample", action="store_true", help="Use the bundled OpenMoji rocket")
     parser.add_argument("--width", type=float, default=14, metavar="MM")
     parser.add_argument("--length", type=float, default=40, metavar="MM")
@@ -55,6 +57,8 @@ def parser():
     commands = result.add_subparsers(dest="command", required=True)
     server_options(commands.add_parser("start", help="Run the local web bridge in the foreground"))
     commands.add_parser("scan", help="Discover nearby P21s without printing")
+    catalog = commands.add_parser("library", help="List offline animal and symbol image IDs")
+    catalog.add_argument("--json", action="store_true", help="Output the image catalog as JSON")
     connection_options(commands.add_parser("status", help="Read readiness, battery and roll size from the running bridge"))
     printing = commands.add_parser("print", help="Print through the running bridge (never retried automatically)")
     label_options(printing)
@@ -79,6 +83,9 @@ def label(args):
             "gap_mm": args.gap, "density": args.density}
     if args.text is not None:
         data["text"] = args.text
+    elif args.library is not None:
+        data.update(library_id=args.library, image_fit=args.fit,
+                    image_rotation=args.rotate, image_mode=args.mode)
     else:
         image = Path(__file__).parent / "assets/openmoji-rocket.png" if args.sample else args.image
         data.update(image=encode_image_file(image), image_fit=args.fit,
@@ -93,11 +100,18 @@ def execute(args):
     elif args.command == "scan":
         from .bridge import Printer
         print(json.dumps(asyncio.run(Printer({}).scan()), indent=2))
+    elif args.command == "library":
+        if args.json:
+            print(json.dumps({"images": library.public_images()}, indent=2))
+        else:
+            for image in library.images():
+                print(f"{image['id']:<14} {image['name']:<16} {image['category']}")
     elif args.command == "status":
         print(json.dumps(json.loads(request("status", port=args.port, state_file=args.state_file)), indent=2))
     elif args.command == "print":
         from .bridge import settings
-        data = settings(label(args))
+        data = label(args)
+        settings(data)
         print(request("print", data, port=args.port, state_file=args.state_file).decode())
     elif args.command == "preview":
         from .bridge import render, settings
