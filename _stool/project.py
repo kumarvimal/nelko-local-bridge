@@ -4,9 +4,15 @@ from ._common import ROOT, python, run
 
 
 @invoke.task
-def setup(ctx):
-    """Install the locked project dependencies with uv."""
-    run(["uv", "sync", "--frozen"])
+def setup(ctx, installer="pip"):
+    """Install development dependencies into .venv with pip or uv."""
+    if installer not in ("pip", "uv"):
+        raise invoke.Exit("Choose --installer pip or --installer uv.", code=1)
+    executable = python()
+    if installer == "uv":
+        run(["uv", "pip", "install", "--python", executable, "-e", ".[dev]"])
+    else:
+        run([executable, "-m", "pip", "install", "-e", ".[dev]"])
 
 
 @invoke.task

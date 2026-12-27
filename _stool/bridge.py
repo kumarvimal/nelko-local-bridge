@@ -49,7 +49,7 @@ def stop_bridges(port):
     try:
         import psutil
     except ImportError as error:
-        raise invoke.Exit("Install development dependencies first: uv sync --frozen", code=1) from error
+        raise invoke.Exit("Install the dev extra with pip or uv (see README.md).", code=1) from error
     processes = []
     # Inspect every listener before stopping any of them.
     for pid in listeners(port):
@@ -85,7 +85,7 @@ def start(ctx, force=False, host="0.0.0.0", port=8765, state_file=""):
     if not 1 <= port <= 65535:
         raise invoke.Exit("Port must be between 1 and 65535.", code=1)
     if not (ROOT / ".venv/bin/nelko-bridge").is_file():
-        raise invoke.Exit("Install the application first: uv sync --frozen", code=1)
+        raise invoke.Exit("Install the application into .venv with pip or uv (see README.md).", code=1)
     if force:
         stop_bridges(port)
     arguments = [ROOT / "start.sh", "--host", host, "--port", port]

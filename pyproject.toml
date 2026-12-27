@@ -17,8 +17,15 @@ dependencies = [
 [project.scripts]
 nelko-bridge = "nelko_local_bridge.cli:main"
 
-[dependency-groups]
-dev = ["stool-tasks @ git+https://github.com/kumarvimal/stool", "psutil>=7.2,<8"]
+[project.optional-dependencies]
+dev = [
+  "stool-tasks @ git+https://github.com/kumarvimal/stool",
+  "psutil>=7.2,<8",
+  "build>=1.2,<2",
+]
+
+[tool.hatch.metadata]
+allow-direct-references = true
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/nelko_local_bridge"]
@@ -26,4 +33,4 @@ packages = ["src/nelko_local_bridge"]
 [tool.hatch.build.targets.sdist]
 include = ["/src", "/tests", "/_stool", "/tasks.py", "/README.md", "/LINUX.md",
            "/frontend", "/package.json", "/package-lock.json",
-           "/linux", "/start.sh", "/Start Labels.command", "/pyproject.toml", "/uv.lock"]
+           "/linux", "/start.sh", "/Start Labels.command", "/pyproject.toml"]

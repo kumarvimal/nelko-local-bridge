@@ -18,5 +18,5 @@ def run(args):
 def python():
     executable = ROOT / ".venv/bin/python"
     if not executable.exists():
-        raise invoke.Exit("Install dependencies first: uv sync --frozen", code=1)
+        raise invoke.Exit("Install the project into .venv with pip or uv (see README.md).", code=1)
     return executable

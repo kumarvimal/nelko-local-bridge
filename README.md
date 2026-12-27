@@ -12,14 +12,35 @@ own Bluetooth permission.
 
 ## Start on macOS
 
-Requires Python 3.11+, Git, and [uv](https://docs.astral.sh/uv/).
+Requires Python 3.11+ and either pip or uv. Git is needed if you clone the
+repository. From the checkout, choose one installation method.
+
+With **pip**:
 
 ```sh
 cd nelko-local-bridge
-uv sync --frozen --no-dev
+python3 -m venv .venv
+.venv/bin/python -m pip install .
+```
+
+With **uv**:
+
+```sh
+cd nelko-local-bridge
+uv venv .venv
+uv pip install --python .venv/bin/python .
+```
+
+Then start the installed application the same way with either installer:
+
+```sh
 source .venv/bin/activate
 nelko-bridge start
 ```
+
+Dependencies are declared in `pyproject.toml`; a Python lockfile is not committed.
+Once installed, the bridge runs directly from its Python environment and does
+not invoke an installer.
 
 The terminal shows a Mac link and a LAN link with the Mac's IP address. Open the
 LAN link on the iPhone. The fragment in that link gives access to printing and local history; keep
@@ -262,10 +283,10 @@ Label preview/print also accept `{"library_id":"dog"}` instead of text/image.
 
 ## Install the CLI independently
 
-`uv tool install .` installs the application and its `nelko-bridge` executable
-without development tools. You can also use `python -m pip install .` inside a
-virtual environment. The installed package includes the web page, sample image,
-and image license; it works from any directory after installation.
+Install the project into a virtual environment using either pip or uv, as shown
+above. Both install the `nelko-bridge` executable without development tools.
+The installed package includes the web page, offline editor, sample image,
+and licenses; it works from any directory after installation.
 
 Use `nelko-bridge --help`, `nelko-bridge print --help`, or
 `nelko-bridge service --help` for options. `./start.sh` and
@@ -294,22 +315,36 @@ npm run build
 Commit rebuilt static assets with their source changes. The build also collects
 licenses for the bundled editor dependencies. Refresh the browser after rebuilding;
 there is no separate frontend server. Python rendering changes require restarting
-the bridge. Backend checks remain `uv run st project.test`.
+the bridge.
 
-[stool](https://github.com/kumarvimal/stool) is a development dependency, pinned
-by `uv.lock`. Application source code does not import it. Runtime-only
-installation uses `uv sync --frozen --no-dev`; contributors install the development
-group with `uv sync --frozen`.
+For Python development, activate `.venv` and install the `dev` extra using your
+chosen installer. It includes [stool](https://github.com/kumarvimal/stool), the
+development server helpers and the package build tool. Application source code
+does not import these development tools.
+
+With **pip**:
+
+```sh
+python -m pip install -e ".[dev]"
+```
+
+With **uv**:
+
+```sh
+uv pip install --python .venv/bin/python -e ".[dev]"
+```
+
+Once installed, the development commands are the same for both installers:
 
 | Command | Action |
 | --- | --- |
-| `uv run st project.setup` | Install the locked development dependencies |
-| `uv run st project.test` | Run application checks without printing |
-| `uv run st bridge.start` | Start the local development server in the foreground |
-| `uv run st bridge.start --force` | Stop an existing bridge on the selected port and start a replacement |
-| `uv build` | Build an installable wheel and source distribution |
+| `st project.setup --installer pip` | Reinstall development dependencies; use `--installer uv` for uv |
+| `st project.test` | Run application checks without printing |
+| `st bridge.start` | Start the local development server in the foreground |
+| `st bridge.start --force` | Stop an existing bridge on the selected port and start a replacement |
+| `python -m build` | Build an installable wheel and source distribution |
 
-Use `uv run st --list` for project tasks. The development server task wraps the
+Use `st --list` for project tasks. The development server task wraps the
 installed CLI and supports `--host`, `--port` (default 8765), and `--state-file`.
 `--force` sends SIGTERM only to this user's recognized Nelko bridge processes
 listening on that port, waits up to five seconds for them to exit, then starts

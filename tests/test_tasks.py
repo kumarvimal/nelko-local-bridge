@@ -11,9 +11,10 @@ try:
     import psutil
 except ModuleNotFoundError:
     invoke = psutil = None
-    tasks = None
+    tasks = project_tasks = None
 else:
     from _stool import bridge as tasks
+    from _stool import project as project_tasks
 
 
 @unittest.skipIf(tasks is None, "Development task tests need invoke and psutil")
@@ -115,6 +116,29 @@ class ServerTaskTests(unittest.TestCase):
             with self.assertRaisesRegex(invoke.Exit, "did not stop"):
                 tasks.start.body(invoke.Context(), force=True)
         run.assert_not_called()
+
+
+@unittest.skipIf(project_tasks is None, "Development task tests need invoke")
+class ProjectSetupTests(unittest.TestCase):
+    def test_setup_supports_the_selected_installer(self):
+        executable = Path("/tmp/nelko-test/.venv/bin/python")
+        commands = {
+            "pip": [executable, "-m", "pip", "install", "-e", ".[dev]"],
+            "uv": ["uv", "pip", "install", "--python", executable, "-e", ".[dev]"],
+        }
+        for installer, expected in commands.items():
+            with self.subTest(installer=installer), \
+                 patch.object(project_tasks, "python", return_value=executable), \
+                 patch.object(project_tasks, "run") as run:
+                project_tasks.setup.body(invoke.Context(), installer=installer)
+                run.assert_called_once_with(expected)
+
+    def test_invalid_installer_cannot_run_a_command(self):
+        with patch.object(project_tasks, "python") as python, patch.object(project_tasks, "run") as run:
+            with self.assertRaisesRegex(invoke.Exit, "--installer pip or --installer uv"):
+                project_tasks.setup.body(invoke.Context(), installer="unsupported")
+            python.assert_not_called()
+            run.assert_not_called()
 
 
 if __name__ == "__main__":

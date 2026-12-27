@@ -3,7 +3,8 @@
 The Python bridge runs on the Linux computer near the printer. Your iPhone opens
 its web page over Wi-Fi. The Linux computer handles printing directly over
 Bluetooth, independently of the vendor app or cloud services. It needs a Bluetooth LE adapter and BlueZ 5.55+.
-Internet access is needed to install dependencies, then printing works locally.
+Python 3.11+ is required. Internet access is needed to install dependencies with
+either pip or uv, then printing works locally.
 
 ## First start (Ubuntu / Debian)
 
@@ -16,21 +17,40 @@ sudo apt-get install -y git bluez python3-venv iproute2 fonts-dejavu-core
 git clone git@github.com:kumarvimal/nelko-local-bridge.git ~/nelko-local-bridge
 cd ~/nelko-local-bridge
 sudo systemctl enable --now bluetooth
-uv sync --frozen --no-dev
+```
+
+From the checkout, install the application using one of these methods.
+
+With **pip**:
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install .
+```
+
+With **uv**:
+
+```sh
+uv venv .venv
+uv pip install --python .venv/bin/python .
+```
+
+Then activate the environment and start the bridge:
+
+```sh
 source .venv/bin/activate
 nelko-bridge start
 ```
 
-Install [uv](https://docs.astral.sh/uv/getting-started/installation/) first if it
-is not already available. Run the bridge as your normal user. On installations
-with Bluetooth disabled, enable the adapter using `bluetoothctl power on`.
+Run the bridge as your normal user. On installations with Bluetooth disabled,
+enable the adapter using `bluetoothctl power on`.
 
 Stop the existing Mac bridge before connecting from Linux. Restart the P21 with
 the Nelko app closed. Only one host should control the printer. Open the private
 LAN link printed by the Linux bridge in Safari, then click **Connect**. Use **Find
 printers** if a selection is needed. The Mac can now be off.
 
-Clone/copy the source files, including `pyproject.toml` and `uv.lock`, but leave
+Clone/copy the source files, including `pyproject.toml` and the bundled assets, but leave
 out `.venv` and any saved printer state. A Python environment must be installed for
 the destination OS. macOS uses a machine-specific Bluetooth UUID; Linux finds
 the printer by its Bluetooth address. The new host creates its own state and
@@ -54,7 +74,7 @@ configuration file, enables and restarts it, and enables user lingering with sud
 provided as an example for the canonical `~/nelko-local-bridge` location.
 
 Systemd runs the installed Python module directly, without a foreground Terminal
-session or a runtime dependency on uv. Lingering starts the user service manager at boot and keeps it alive
+session or a runtime dependency on either installer. Lingering starts the user service manager at boot and keeps it alive
 after logout. The computer must remain powered on and awake; the P21 must be on
 and in Bluetooth range. The bridge reconnects when the next job arrives.
 
@@ -67,7 +87,9 @@ systemctl --user disable --now nelko-local-bridge.service
 ```
 
 The startup journal includes your private print link. After updating from GitHub,
-run `uv sync --frozen --no-dev` and `nelko-bridge service restart`. If upgrading
+activate `.venv` and reinstall with your chosen installer: `python -m pip install .`
+or `uv pip install --python .venv/bin/python .`. Then run
+`nelko-bridge service restart`. If upgrading
 from the earlier stool-based service, first preserve `.local-state.json` as
 `~/.config/nelko-local-bridge/state.json`, then run `nelko-bridge service install`
 to replace the old `bridge.py` startup command. Source files and installed Python
