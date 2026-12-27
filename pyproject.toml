@@ -25,4 +25,5 @@ packages = ["src/nelko_local_bridge"]
 
 [tool.hatch.build.targets.sdist]
 include = ["/src", "/tests", "/_stool", "/tasks.py", "/README.md", "/LINUX.md",
+           "/frontend", "/package.json", "/package-lock.json",
            "/linux", "/start.sh", "/Start Labels.command", "/pyproject.toml", "/uv.lock"]

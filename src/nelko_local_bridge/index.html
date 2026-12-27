@@ -1,85 +1,16 @@
 <!doctype html>
 <html lang="en">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="referrer" content="no-referrer">
-<title>Local labels</title>
-<style>
-  :root { color-scheme: light; font-family: -apple-system, BlinkMacSystemFont, sans-serif; color: #20302b; background: #f3f5ef; }
-  * { box-sizing: border-box; }
-  body { max-width: 760px; padding: 28px 20px 60px; margin: auto; }
-  header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 28px; }
-  h1 { font-size: 30px; letter-spacing: -1px; margin: 0 0 6px; }
-  p { color: #5a6862; line-height: 1.5; margin: 0; }
-  .badge { background: #e3ecdb; border-radius: 20px; padding: 7px 12px; font-size: 12px; white-space: nowrap; }
-  section { background: white; border: 1px solid #dfe5da; border-radius: 18px; padding: 22px; margin: 16px 0; }
-  h2 { font-size: 16px; margin: 0 0 14px; }
-  textarea, input, select { font: inherit; width: 100%; padding: 12px; border: 1px solid #cbd4c8; border-radius: 9px; background: white; color: inherit; }
-  textarea { resize: vertical; font-size: 19px; min-height: 110px; }
-  [hidden] { display: none !important; }
-  .modes { display: flex; gap: 20px; margin: 0 0 18px; padding: 0; border: 0; }
-  .modes legend { font-size: 13px; color: #516158; margin-bottom: 10px; }
-  .modes label { display: flex; align-items: center; gap: 7px; font-size: 16px; }
-  .modes input { width: auto; margin: 0; accent-color: #274c37; }
-  .text-styles { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
-  .text-styles label { display: flex; align-items: center; gap: 7px; padding: 10px 14px; border: 1px solid #cbd4c8; border-radius: 9px; font-size: 15px; cursor: pointer; min-height: 44px; }
-  .text-styles label:has(input:checked) { background: #e3ecdb; border-color: #274c37; color: #274c37; }
-  .text-styles input { width: auto; margin: 0; accent-color: #274c37; }
-  #preview[data-state="error"] { color: #a63131; }
-  #image-name { overflow-wrap: anywhere; }
-  .library-tools { display: flex; flex-wrap: wrap; gap: 7px; margin: 12px 0; }
-  .library-tools button { font-size: 13px; padding: 8px 12px; min-height: 36px; }
-  .library-tools button[aria-pressed="true"] { background: #274c37; color: white; }
-  #library-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 8px; max-height: 350px; overflow-y: auto; padding: 3px; }
-  .library-image { display: grid; place-items: center; gap: 5px; background: #f7f8f4; border: 2px solid transparent; padding: 9px 5px; font-size: 12px; min-width: 0; }
-  .library-image img { width: 52px; height: 52px; object-fit: contain; }
-  .library-image[aria-pressed="true"] { border-color: #274c37; background: #e3ecdb; }
-  .library-selection { margin-top: 14px; padding: 12px; border-radius: 10px; background: #f3f5ef; }
-  #library-selected { flex: 1; font-weight: 600; }
-  #library-feedback, #history-notice { font-size: 13px; margin-top: 8px; }
-  #print-library { background: #274c37; color: white; }
-  .section-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
-  .section-heading h2 { flex: 1; margin: 0; }
-  .section-heading button { padding: 8px 12px; min-height: 36px; font-size: 13px; }
-  #history-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; margin-top: 16px; }
-  .history-item { padding: 12px; border: 1px solid #dfe5da; border-radius: 12px; min-width: 0; }
-  .history-item img { width: 100%; aspect-ratio: 10 / 3; object-fit: contain; background: #f3f5ef; image-rendering: pixelated; border-radius: 6px; }
-  .history-title { font-weight: 600; color: #294432; margin-top: 8px; overflow-wrap: anywhere; }
-  .history-item small { margin: 4px 0 10px; }
-  .history-item button { padding: 8px 12px; min-height: 36px; font-size: 13px; }
-  button.delete { color: #963b35; background: #f9efed; }
-  #history-more { margin-top: 14px; }
-  a { color: #274c37; }
-  input:focus, select:focus, textarea:focus { outline: 2px solid #97b293; outline-offset: 1px; }
-  label { font-size: 13px; display: block; color: #516158; }
-  label input, label select { margin-top: 6px; }
-  .fields { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 18px; }
-  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-  button { font: inherit; font-weight: 600; padding: 13px 18px; border: 0; border-radius: 10px; cursor: pointer; background: #e9eee5; color: #294432; min-height: 46px; }
-  button.primary { background: #274c37; color: white; width: 100%; margin-top: 22px; }
-  button:disabled { opacity: .5; cursor: wait; }
-  #preview { background: #eef0ea; padding: 30px 14px; border-radius: 12px; text-align: center; min-height: 115px; display: grid; place-items: center; overflow: hidden; }
-  #preview img { width: 100%; max-width: 440px; border-radius: 5px; box-shadow: 0 3px 12px #20302b18; image-rendering: pixelated; }
-  #notice { padding: 14px 0 0; line-height: 1.5; font-size: 14px; white-space: pre-line; }
-  #notice.error { color: #a63131; }
-  #printer { flex: 1; min-width: 190px; }
-  #printer-name { font-weight: 600; color: #294432; }
-  #printer-details { margin-top: 5px; }
-  .printer-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-  #printer-state { display: inline-flex; align-items: center; gap: 10px; padding: 14px 20px; border-radius: 12px; background: #e3ecdb; color: #294c35; font-size: 18px; font-weight: 600; min-height: 48px; }
-  #printer-state::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: currentColor; flex: none; }
-  #printer-state[data-tone="busy"] { background: #fff0d6; color: #805d1c; }
-  #printer-state[data-tone="error"] { background: #fae9e5; color: #a63131; }
-  #disconnect { background: transparent; border: 1px solid #cbd4c8; font-size: 14px; padding: 10px 14px; }
-  #printer-error { color: #a63131; margin-top: 8px; }
-  #choices { margin-top: 14px; }
-  small { display: block; color: #657369; line-height: 1.5; margin-top: 12px; }
-  footer { text-align: center; font-size: 12px; color: #657369; margin-top: 25px; }
-  @media(max-width: 420px) { .fields { grid-template-columns: repeat(2, 1fr); } .badge { display: none; } body { padding: 22px 14px; } }
-</style>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <title>Local labels</title>
+  <link rel="stylesheet" href="/static/app.css">
+  <script type="module" src="/static/app.js"></script>
+</head>
+<body>
 <header><div><h1>Local labels</h1><p>Your P21, on your home network.</p></div><span class="badge">No cloud required</span></header>
-<section>
-  <h2>Printer</h2>
+<section class="printer-card">
   <div class="row">
     <div id="printer"><p id="printer-name">Not connected</p><p id="printer-details">Turn on your P21 and close the Nelko app.</p><p id="printer-error" hidden></p></div>
     <div class="printer-actions">
@@ -87,351 +18,95 @@
       <button id="connect" type="button">Connect</button><button id="disconnect" type="button" hidden>Disconnect</button><button id="scan" type="button">Find printers</button>
     </div>
   </div>
-  <div id="choices" hidden><label>Choose your P21<select id="devices"></select></label><button id="select" type="button" style="margin-top:10px">Use this printer</button></div>
-  <small>Keep this computer awake, near the printer, and on the same network as your iPhone.</small>
+  <div id="choices" hidden><label>Choose your P21<select id="devices"></select></label><button id="select" type="button">Use this printer</button></div>
 </section>
-<form id="label-form">
-  <section>
-    <h2>Make a label</h2>
+<form id="label-form" class="workspace">
+  <aside class="preview-card" aria-label="Print preview and actions">
+    <div class="section-heading"><h2>Print preview</h2><span id="paper-size">40 × 14 mm</span></div>
+    <div id="preview" role="status" aria-live="polite" aria-label="Live label preview"><span>Preparing preview…</span></div>
+    <small id="preview-help">Exact black-and-white print result.</small>
+    <button class="primary" id="print" type="submit" disabled>Print label</button>
+    <div id="notice" role="status" aria-live="polite"></div>
+  </aside>
+  <section class="editor-card">
+    <div class="section-heading"><h2>Make a label</h2></div>
     <fieldset class="modes"><legend>Label content</legend>
-      <label><input type="radio" name="content" id="text-mode" value="text" checked>Text</label>
+      <label><input type="radio" name="content" id="text-mode" value="text" checked>Text & images</label>
       <label><input type="radio" name="content" id="image-mode" value="image">Upload</label>
       <label><input type="radio" name="content" id="library-mode" value="library">Library</label>
     </fieldset>
     <div id="text-panel">
-      <textarea id="text" maxlength="500" aria-label="Label text" placeholder="What goes on your label?">Hello from home</textarea>
-      <fieldset id="text-formatting" style="border:0;padding:0;margin:18px 0 0">
-        <legend style="font-size:13px;color:#516158">Text formatting</legend>
-        <div class="fields" style="margin-top:6px">
-          <label>Font<select id="font_family"><option value="sans">Sans serif</option><option value="serif">Serif</option><option value="mono">Monospace</option></select></label>
-          <label>Font size (pt)<input id="font_size" type="number" min="6" max="72" step="0.5" placeholder="Auto fit" aria-describedby="text-format-help"></label>
-          <label>Alignment<select id="text_align"><option value="left">Left</option><option value="center" selected>Center</option><option value="right">Right</option></select></label>
-          <label>Line spacing<select id="line_spacing"><option value="0">Tight</option><option value="3" selected>Normal</option><option value="8">Wide</option><option value="14">Extra wide</option></select></label>
+      <div class="editor-toolbar" role="toolbar" aria-label="Text formatting">
+        <button id="bold" type="button" aria-label="Bold" aria-pressed="false"><strong>B</strong></button>
+        <button id="italic" type="button" aria-label="Italic" aria-pressed="false"><em>I</em></button>
+        <button id="underline" type="button" aria-label="Underline" aria-pressed="false"><span style="text-decoration:underline">U</span></button>
+        <span class="toolbar-divider"></span>
+        <button id="undo" type="button" aria-label="Undo">↶</button><button id="redo" type="button" aria-label="Redo">↷</button>
+        <button id="add-text-images" class="insert-image" type="button" aria-haspopup="dialog">+ Image</button>
+      </div>
+      <div id="editor" class="editor-shell"></div>
+      <div class="editor-hint"><span>Type around images. Tap an image to resize or move it.</span><span id="editor-count"></span></div>
+      <fieldset id="selected-image-tools" hidden disabled class="selected-image-tools">
+        <legend id="selected-image-name">Selected image</legend>
+        <div class="row">
+          <label>Image size (mm)<input id="image_size" type="number" min="3" max="10" step="0.5" value="6"></label>
+          <button id="image-earlier" type="button" aria-label="Move selected image earlier">← Move</button>
+          <button id="image-later" type="button" aria-label="Move selected image later">Move →</button>
+          <button id="image-remove" class="delete" type="button">Remove image</button>
         </div>
-        <div class="text-styles">
-          <label><input id="bold" type="checkbox"><strong>Bold</strong></label>
-          <label><input id="italic" type="checkbox"><em>Italic</em></label>
-          <label><input id="underline" type="checkbox"><span style="text-decoration:underline">Underline</span></label>
-        </div>
-        <small id="text-format-help">Leave font size empty to fit automatically. Formatting applies to the whole label. Add line breaks for multiple lines.</small>
       </fieldset>
-    </div>
-    <div id="library-panel" hidden>
-      <label>Search image library<input id="library-search" type="search" placeholder="Dog, cat, heart, recycle…"></label>
-      <div id="library-categories" class="library-tools" aria-label="Image categories"></div>
-      <small id="library-count" role="status">Loading images…</small>
-      <div id="library-grid" aria-label="Image library"></div>
-      <div class="library-selection"><div class="row"><span id="library-selected">Select an image</span><button id="print-library" type="button" disabled>Print selected image</button></div><p id="library-feedback"></p></div>
+      <fieldset id="text-formatting" class="format-settings">
+        <div class="fields">
+          <label>Font<select id="font_family"><option value="sans">Sans serif</option><option value="serif">Serif</option><option value="mono">Monospace</option></select></label>
+          <label>Font size (pt)<input id="font_size" type="number" min="6" max="72" step="0.5" placeholder="Auto fit"></label>
+          <label>Alignment<select id="text_align"><option value="left">Left</option><option value="center" selected>Center</option><option value="right">Right</option></select></label>
+        </div>
+        <details><summary>Text spacing and help</summary>
+          <label class="spacing-field">Line spacing<select id="line_spacing"><option value="0">Tight</option><option value="3" selected>Normal</option><option value="8">Wide</option><option value="14">Extra wide</option></select></label>
+          <small>Leave font size empty to fit automatically. Font, size and alignment apply to the label. Bold, italic and underline apply to selected or newly typed text. Drag an image or cut and paste it to reposition it. Enter adds a line. Up to 500 characters and 8 images.</small>
+        </details>
+      </fieldset>
     </div>
     <div id="image-panel" hidden>
       <div id="upload-controls"><label>Choose an image<input id="image-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif"></label>
-      <small>PNG, JPEG, WebP, or GIF · up to 5 MiB and 20 megapixels. Animated images use the first frame. Transparent areas print white.</small>
-      <small id="image-name" role="status">No image selected</small></div>
+      <small>PNG, JPEG, WebP or GIF · up to 5 MiB and 20 megapixels.</small><small id="image-name" role="status">No image selected</small></div>
+      <div id="library-controls" hidden><p id="library-current">Choose a library image.</p><button id="choose-library" type="button">Choose library image</button></div>
       <div class="fields">
         <label>Placement<select id="image_fit"><option value="contain">Fit whole image</option><option value="cover">Fill and crop</option></select></label>
-        <label>Black and white<select id="image_mode"><option value="threshold">Sharp · logos / drawings</option><option value="dither">Dithered · photos</option></select></label>
+        <label>Black and white<select id="image_mode"><option value="threshold">Sharp</option><option value="dither">Dithered</option></select></label>
         <label>Rotate clockwise<select id="image_rotation"><option value="0">0°</option><option value="90">90°</option><option value="180">180°</option><option value="270">270°</option></select></label>
       </div>
-      <small>Library artwork by OpenMoji, CC BY-SA 4.0. <a href="/assets/NOTICE.txt" target="_blank" rel="noopener">Attribution and license</a>.</small>
     </div>
-    <div class="fields">
+    <div class="fields paper-fields">
       <label>Length (mm)<input id="length_mm" type="number" min="10" max="100" step="0.5" value="40" required></label>
       <label>Roll width (mm)<input id="width_mm" type="number" min="12" max="15" step="0.5" value="14" required></label>
       <label>Copies<input id="copies" type="number" min="1" max="10" value="1" required></label>
     </div>
-    <details style="margin-top:18px"><summary>Paper and darkness</summary><div class="fields">
+    <details class="paper-options"><summary>Paper and darkness</summary><div class="fields">
       <label>Gap (mm)<input id="gap_mm" type="number" min="0" max="10" step="0.5" value="5" required></label>
       <label>Darkness (1–15)<input id="density" type="number" min="1" max="15" value="15" required></label>
-    </div><small>Match the gap to your label roll if the feed is misaligned. The P21 prints across a 12 mm area of the roll.</small></details>
+    </div><small>The P21 prints across a 12 mm area of the roll. Keep this computer awake and near the printer.</small></details>
   </section>
-  <section><h2>Print preview</h2><div id="preview" role="status" aria-live="polite" aria-label="Live label preview"><span>Preparing preview…</span></div><small id="preview-help">Live preview updates as you type and change formatting. These are the exact pixels sent to the printer.</small><button class="primary" id="print" type="submit" disabled>Print label</button><div id="notice" role="status" aria-live="polite"></div></section>
 </form>
-<section>
-  <div class="section-heading"><h2>Print history</h2><button id="history-refresh" type="button">Refresh</button><button id="history-clear" class="delete" type="button">Clear history</button></div>
-  <p>Labels sent from this bridge. Saved locally until you delete them.</p>
+<details class="history-section">
+  <summary>Print history</summary>
+  <div class="section-heading"><p>Saved locally on this computer.</p><button id="history-refresh" type="button">Refresh</button><button id="history-clear" class="delete" type="button">Clear history</button></div>
   <p id="history-notice"></p><div id="history-grid"></div><button id="history-more" type="button" hidden>Load older labels</button>
-  <small>Reprint sends one copy at the saved label size. History stores the exact black-and-white label, without the original upload or photo metadata.</small>
-</section>
-<footer>Labels are prepared on your computer and sent over Bluetooth.</footer>
-<script>
-  const $ = id => document.getElementById(id);
-  const incoming = new URLSearchParams(location.hash.slice(1)).get('token');
-  if (incoming) localStorage.setItem('p21-token', incoming);
-  const token = incoming || localStorage.getItem('p21-token') || '';
-  let previewUrl, previewTimer, generation = 0, fileGeneration = 0;
-  let imageData = '', busy = false, previewReady = false;
-  let connectionState = { connected: false, ready: false, activity: 'idle' };
-  let localActivity = 'idle', connectionGeneration = 0, connectionTimer, lastRollKey = '';
-  let libraryItems = [], libraryCategory = 'All', selectedLibrary = '';
-  let historyEntries = [], historyHasMore = false, historyGeneration = 0;
-  const historyUrls = new Map(), historyImageRequests = new Map();
-  function syncButtons() {
-    document.querySelectorAll('button').forEach(button => button.disabled = busy);
-    const active = localActivity !== 'idle' || connectionState.activity !== 'idle';
-    $('disconnect').disabled = busy || active;
-    const deviceReady = !busy && !active && connectionState.connected && connectionState.ready;
-    $('print').disabled = !deviceReady || !previewReady;
-    $('print-library').disabled = !deviceReady || !previewReady || !selectedLibrary;
-    document.querySelectorAll('.history-reprint').forEach(button => button.disabled = !deviceReady);
-  }
-  function invalidatePreview() { ++generation; previewReady = false; $('preview').dataset.state = 'loading'; $('preview').textContent = 'Preparing preview…'; syncButtons(); }
-  function showContent() {
-    const isLibrary = $('library-mode').checked;
-    const isImage = $('image-mode').checked || isLibrary;
-    $('text-panel').hidden = isImage; $('text-formatting').disabled = isImage; $('image-panel').hidden = !isImage;
-    $('library-panel').hidden = !isLibrary; $('upload-controls').hidden = isLibrary;
-    $('preview-help').textContent = isImage
-      ? 'This is the exact black-and-white bitmap sent to the printer. Simple, high-contrast images work best on small labels.'
-      : 'Live preview updates as you type and change formatting. These are the exact pixels sent to the printer.';
-  }
-  function notice(message, error = false) { $('notice').textContent = message; $('notice').className = error ? 'error' : ''; $('library-feedback').textContent = message; }
-  async function api(path, data, method) {
-    const response = await fetch('/api/' + path, { method: method || (data === undefined ? 'GET' : 'POST'), headers: { 'X-Print-Token': token, 'Content-Type': 'application/json' }, body: data === undefined ? undefined : JSON.stringify(data) });
-    if (!response.ok) { const result = await response.json().catch(() => ({})); throw new Error(result.error || (response.status === 404 ? 'Restart the bridge to load the updated interface.' : 'Request failed.')); }
-    return response;
-  }
-  function label() {
-    const data = Object.fromEntries(['length_mm', 'width_mm', 'copies', 'gap_mm', 'density'].map(id => [id, Number($(id).value)]));
-    if ($('image-mode').checked || $('library-mode').checked) {
-      if ($('library-mode').checked) {
-        if (!selectedLibrary) throw new Error('Select an image from the library.');
-        data.library_id = selectedLibrary;
-      } else {
-        if (!imageData) throw new Error('Choose an image to upload.');
-        data.image = imageData;
-      }
-      Object.assign(data, { image_fit: $('image_fit').value,
-        image_mode: $('image_mode').value, image_rotation: Number($('image_rotation').value) });
-    } else {
-      data.text = $('text').value;
-      Object.assign(data, { font_family: $('font_family').value, font_size: Number($('font_size').value),
-        text_align: $('text_align').value, line_spacing: Number($('line_spacing').value),
-        bold: $('bold').checked, italic: $('italic').checked, underline: $('underline').checked });
-    }
-    return data;
-  }
-  async function updatePreview() {
-    invalidatePreview();
-    const current = generation;
-    try {
-      if (!$('label-form').checkValidity()) throw new Error('Check the label settings. Font size must be 6–72 pt, or empty for auto fit.');
-      const response = await api('preview', label());
-      const blob = await response.blob();
-      if (current !== generation) return;
-      if (previewUrl) URL.revokeObjectURL(previewUrl);
-      previewUrl = URL.createObjectURL(blob);
-      const image = new Image(); image.alt = 'Label print preview'; image.src = previewUrl;
-      $('preview').dataset.state = 'ready'; $('preview').replaceChildren(image);
-      previewReady = true; syncButtons();
-    } catch (error) { if (current === generation) { $('preview').dataset.state = 'error'; $('preview').textContent = error.message; } }
-  }
-  async function loadImage(blob, name) {
-    const current = ++fileGeneration;
-    imageData = ''; invalidatePreview();
-    $('image-name').textContent = name;
-    $('preview').textContent = 'Loading image…';
-    try {
-      if (blob.size > 5 * 1024 * 1024) throw new Error('Choose an image no larger than 5 MiB.');
-      const data = await new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(reader.result);
-        reader.onerror = () => reject(new Error('Cannot read this image. Please choose it again.'));
-        reader.readAsDataURL(blob);
-      });
-      if (current !== fileGeneration) return;
-      imageData = data; await updatePreview();
-    } catch (error) {
-      if (current === fileGeneration) { $('preview').textContent = error.message; notice(error.message, true); }
-    }
-  }
-  async function action(fn) {
-    busy = true; syncButtons();
-    notice('Working…');
-    try { await fn(); } catch (error) { notice(error.message, true); }
-    finally { busy = false; syncButtons(); }
-  }
-  function renderConnection() {
-    const info = connectionState;
-    const activity = info.activity !== 'idle' ? info.activity : localActivity;
-    const active = activity !== 'idle';
-    $('connect').hidden = info.connected || active;
-    $('scan').hidden = info.connected || active;
-    $('disconnect').hidden = !info.connected;
-    $('printer-state').hidden = !info.connected && !active;
-    $('printer-name').textContent = info.connected ? 'Connected to ' + (info.name || 'P21') : active ? 'P21' : 'Not connected';
-    const descriptions = [];
-    if (info.connected && info.battery !== undefined) descriptions.push(info.battery + '% battery' + (info.charging ? ' · charging' : ''));
-    if (info.connected && info.roll) descriptions.push(info.roll.width_mm + ' × ' + info.roll.length_mm + ' mm roll');
-    $('printer-details').textContent = descriptions.join(' · ') || (info.connected ? 'Bluetooth connected' : active ? 'Connecting to your printer…' : 'Turn on your P21 and close the Nelko app.');
-    $('printer-error').hidden = !info.error;
-    $('printer-error').textContent = info.error || '';
-    const phases = { connecting: 'Connecting…', preparing: 'Preparing label…', sending: 'Sending label…', disconnecting: 'Disconnecting…' };
-    const status = phases[activity] || info.status || 'Checking status…';
-    if ($('printer-status').textContent !== status) $('printer-status').textContent = status;
-    $('printer-state').dataset.tone = active || [2, 16, 32].includes(info.status_code) ? 'busy' : info.ready ? 'ready' : 'error';
-    if (info.connected) $('choices').hidden = true;
-    if (info.connected && info.roll && info.roll.width_mm >= 12 && info.roll.width_mm <= 15 && info.roll.length_mm >= 10 && info.roll.length_mm <= 100) {
-      const key = info.id + ':' + info.roll.width_mm + ':' + info.roll.length_mm;
-      if (key !== lastRollKey) {
-        lastRollKey = key;
-        if (Number($('width_mm').value) !== info.roll.width_mm || Number($('length_mm').value) !== info.roll.length_mm) {
-          $('width_mm').value = info.roll.width_mm; $('length_mm').value = info.roll.length_mm; updatePreview();
-        }
-      }
-    } else if (!info.connected && !active) lastRollKey = '';
-    syncButtons();
-  }
-  function showConnection(info) { connectionState = info; renderConnection(); }
-  async function refreshConnection() {
-    const current = ++connectionGeneration;
-    try {
-      const info = await (await api('connection')).json();
-      if (current === connectionGeneration) showConnection(info);
-    } catch (error) {
-      if (current === connectionGeneration) showConnection({ connected: false, ready: false, activity: 'idle', error: error.message });
-    }
-  }
-  async function pollConnection() {
-    clearTimeout(connectionTimer);
-    if (!document.hidden) await refreshConnection();
-    connectionTimer = setTimeout(pollConnection, connectionState.activity === 'sending' || localActivity === 'preparing' ? 1000 : 3000);
-  }
-  function printerAction(activity, fn) {
-    return action(async () => {
-      ++connectionGeneration; localActivity = activity; renderConnection();
-      try { await fn(); }
-      finally { localActivity = 'idle'; await refreshConnection(); }
-    });
-  }
-  $('connect').onclick = () => printerAction('connecting', async () => {
-    const info = await (await api('status')).json(); showConnection(info);
-    notice(info.ready ? 'Connected. Ready to print.' : 'Connected. ' + info.status + '.');
-  });
-  $('disconnect').onclick = () => printerAction('disconnecting', async () => {
-    showConnection(await (await api('disconnect', {})).json());
-    notice('Disconnected. The printer is available to other devices.');
-  });
-  $('scan').onclick = () => action(async () => {
-    const result = await (await api('printers')).json();
-    $('devices').replaceChildren(...result.printers.map(device => { const option = new Option((device.name || 'P21') + ' · ' + device.id.slice(-8), device.id); return option; }));
-    $('choices').hidden = result.printers.length === 0;
-    notice(result.printers.length ? 'Choose your printer below.' : 'No P21 found. Turn it on and fully close the Nelko app. Restart the printer if another device is connected.');
-  });
-  $('select').onclick = () => printerAction('connecting', async () => { showConnection(await (await api('select', { id: $('devices').value })).json()); notice('Printer connected.'); });
-  $('image-file').onchange = () => {
-    const file = $('image-file').files[0];
-    if (file) loadImage(file, file.name);
-  };
-  function renderLibrary() {
-    $('library-categories').replaceChildren(...['All', ...new Set(libraryItems.map(item => item.category))].map(category => {
-      const button = document.createElement('button'); button.type = 'button'; button.textContent = category;
-      button.setAttribute('aria-pressed', category === libraryCategory);
-      button.onclick = () => { libraryCategory = category; renderLibrary(); };
-      return button;
-    }));
-    const query = $('library-search').value.trim().toLowerCase();
-    const matches = libraryItems.filter(item => (libraryCategory === 'All' || item.category === libraryCategory) &&
-      (item.name + ' ' + item.id + ' ' + item.keywords).toLowerCase().includes(query));
-    $('library-count').textContent = matches.length ? matches.length + (matches.length === 1 ? ' image' : ' images') : 'No images match. Try another word or category.';
-    $('library-grid').replaceChildren(...matches.map(item => {
-      const button = document.createElement('button'); button.type = 'button'; button.className = 'library-image';
-      button.setAttribute('aria-pressed', item.id === selectedLibrary);
-      const image = new Image(); image.src = item.src; image.alt = ''; image.loading = 'lazy';
-      const name = document.createElement('span'); name.textContent = item.name;
-      button.append(image, name); button.onclick = () => selectLibrary(item); return button;
-    }));
-    const selected = libraryItems.find(item => item.id === selectedLibrary);
-    $('library-selected').textContent = selected ? selected.name + ' selected' : 'Select an image';
-    $('print-library').textContent = selected ? 'Print ' + selected.name : 'Print selected image';
-    syncButtons();
-  }
-  async function selectLibrary(item) {
-    selectedLibrary = item.id; $('library-mode').checked = true; showContent();
-    $('image_fit').value = 'contain'; $('image_mode').value = 'threshold'; $('image_rotation').value = '0';
-    renderLibrary(); await updatePreview();
-    if (selectedLibrary === item.id && $('library-mode').checked && previewReady) notice(item.name + ' selected. Check the preview, then print.');
-  }
-  async function loadLibrary() {
-    try { libraryItems = (await (await api('library')).json()).images; renderLibrary(); }
-    catch (error) { $('library-count').textContent = error.message; }
-  }
-  function pruneHistoryImages() {
-    for (const [id, url] of historyUrls) {
-      if (!historyEntries.some(entry => entry.id === id)) { URL.revokeObjectURL(url); historyUrls.delete(id); }
-    }
-  }
-  function loadHistoryImage(entry, image) {
-    image.dataset.historyImage = entry.id;
-    if (historyUrls.has(entry.id)) { image.src = historyUrls.get(entry.id); return; }
-    if (!historyImageRequests.has(entry.id)) {
-      const pending = api('history/' + entry.id + '/image').then(response => response.blob()).then(blob => {
-        if (!historyEntries.some(item => item.id === entry.id)) return;
-        const url = URL.createObjectURL(blob); historyUrls.set(entry.id, url);
-        document.querySelectorAll('[data-history-image="' + entry.id + '"]').forEach(target => target.src = url);
-      }).catch(() => { image.alt = 'Preview unavailable'; }).finally(() => historyImageRequests.delete(entry.id));
-      historyImageRequests.set(entry.id, pending);
-    }
-  }
-  function renderHistory() {
-    pruneHistoryImages();
-    $('history-grid').replaceChildren(...historyEntries.map(entry => {
-      const card = document.createElement('article'); card.className = 'history-item';
-      const image = new Image(); image.alt = 'Preview of ' + entry.title; loadHistoryImage(entry, image);
-      const title = document.createElement('p'); title.className = 'history-title'; title.textContent = entry.title;
-      const detail = document.createElement('small');
-      detail.textContent = entry.width_mm + ' × ' + entry.length_mm + ' mm · sent ' + entry.copies + (entry.copies === 1 ? ' copy' : ' copies') + ' · ' + new Date(entry.sent_at).toLocaleString();
-      const buttons = document.createElement('div'); buttons.className = 'row';
-      const reprint = document.createElement('button'); reprint.type = 'button'; reprint.className = 'history-reprint'; reprint.textContent = 'Reprint 1 copy';
-      reprint.setAttribute('aria-label', 'Reprint ' + entry.title + ', 1 copy');
-      reprint.onclick = () => printerAction('preparing', async () => {
-        const result = await (await api('history/' + entry.id + '/print', {copies:1})).json();
-        notice(result.warning || 'Sent one saved label to the printer.'); await loadHistory();
-      });
-      const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'delete'; remove.textContent = 'Delete';
-      remove.setAttribute('aria-label', 'Delete ' + entry.title + ' from history');
-      remove.onclick = () => action(async () => {
-        await api('history/' + entry.id, undefined, 'DELETE'); await loadHistory();
-        $('history-notice').textContent = 'Saved label deleted.'; notice('Saved label deleted.');
-      });
-      buttons.append(reprint, remove); card.append(image, title, detail, buttons); return card;
-    }));
-    $('history-more').hidden = !historyHasMore;
-    if (!historyEntries.length) $('history-notice').textContent = 'No saved labels yet. Sent labels will appear here.';
-    syncButtons();
-  }
-  async function loadHistory(append = false) {
-    const current = ++historyGeneration;
-    try {
-      const result = await (await api('history?limit=12&offset=' + (append ? historyEntries.length : 0))).json();
-      if (current !== historyGeneration) return;
-      historyEntries = append ? [...historyEntries, ...result.entries.filter(entry => !historyEntries.some(old => old.id === entry.id))] : result.entries;
-      historyHasMore = result.has_more; $('history-notice').textContent = ''; renderHistory();
-    } catch (error) { if (current === historyGeneration) $('history-notice').textContent = error.message; }
-  }
-  $('history-refresh').onclick = () => action(() => loadHistory());
-  $('history-more').onclick = () => action(() => loadHistory(true));
-  $('history-clear').onclick = () => {
-    if (!confirm('Delete all saved labels from print history?')) return;
-    action(async () => { await api('history', undefined, 'DELETE'); await loadHistory(); notice('Print history cleared.'); });
-  };
-  function printCurrent(event) {
-    if (event) event.preventDefault();
-    if (busy || !previewReady || !connectionState.connected || !connectionState.ready || !$('label-form').reportValidity()) return;
-    printerAction('preparing', async () => {
-      const result = await (await api('print', label())).json();
-      notice(result.warning || 'Sent to the printer. Check your label.'); await loadHistory();
-    });
-  }
-  $('label-form').onsubmit = printCurrent;
-  $('print-library').onclick = () => printCurrent();
-  $('label-form').oninput = event => {
-    if (event.target.id === 'library-search') { renderLibrary(); return; }
-    if (event.target.id === 'image-file') return;
-    showContent(); invalidatePreview();
-    clearTimeout(previewTimer); previewTimer = setTimeout(updatePreview, 300);
-  };
-  if (!token) notice('Open the private print link shown on the bridge computer to get started.', true);
-  else { updatePreview(); pollConnection(); loadLibrary(); loadHistory(); }
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && token) pollConnection(); });
-</script>
+  <small>Reprint sends the saved black-and-white label in one copy at its original size.</small>
+</details>
+<dialog id="library-dialog" aria-labelledby="library-title">
+  <div class="dialog-heading"><h2 id="library-title">Insert library image</h2><button id="library-close" type="button" aria-label="Close image library">✕</button></div>
+  <p id="library-picker-help">Insert an image at your cursor, then continue typing.</p>
+  <div id="library-panel">
+    <label>Search image library<input id="library-search" type="search" placeholder="Dog, cat, heart, recycle…"></label>
+    <div id="library-categories" class="library-tools" aria-label="Image categories"></div>
+    <small id="library-count" role="status">Loading images…</small>
+    <div id="library-grid" aria-label="Image library"></div>
+    <p id="library-feedback" role="status"></p>
+  </div>
+  <small>Artwork by OpenMoji, CC BY-SA 4.0. <a href="/assets/NOTICE.txt" target="_blank" rel="noopener">Attribution and license</a>.</small>
+</dialog>
+<footer>Local printing over Bluetooth · <a href="/static/THIRD_PARTY_NOTICES.txt" target="_blank" rel="noopener">Editor licenses</a></footer>
+<noscript>Enable JavaScript to edit and preview labels.</noscript>
+</body>
 </html>

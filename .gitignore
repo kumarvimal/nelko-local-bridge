@@ -16,3 +16,5 @@ __pycache__/
 # Saved label history must stay local, including checkout-local state files.
 *.history.sqlite3
 *.history.sqlite3-*
+
+/node_modules/

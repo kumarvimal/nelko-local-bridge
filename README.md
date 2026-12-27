@@ -72,11 +72,15 @@ own automatic power-off setting.
 
 ## Style and preview text
 
-Choose **Text** and type your label. The live preview updates as you type and
-change formatting, showing the exact monochrome pixels sent to the printer.
-Choose Sans serif, Serif or Monospace; set bold, italic or underline; align text
-left, center or right; and adjust the gap between lines. Formatting applies to
-the whole label. Add line breaks for multiple lines.
+Choose **Text & images** and type directly in the visual editor. The exact
+monochrome print preview stays beside the editor on desktop and pinned above it
+on mobile while you scroll through the controls. The editor responds immediately;
+the printer preview updates shortly afterwards and remains the final print result.
+
+Choose Sans serif, Serif or Monospace, font size, alignment and line spacing for
+the whole label. Select text or start typing to apply bold, italic or underline
+with the toolbar. Undo and redo work with buttons and standard keyboard shortcuts.
+Enter adds a paragraph; Shift-Enter adds a line break.
 
 Leave **Font size (pt)** empty for automatic fitting, or enter 6–72 points for a
 fixed size. A fixed size is never silently shrunk: if it does not fit, the preview
@@ -98,12 +102,61 @@ gap; CLI: `--line-spacing`). Defaults are sans, automatic size, plain text,
 center alignment, and a 3-dot gap. macOS uses the local Arial, Times New Roman
 and Courier New fonts; Linux uses DejaVu from `fonts-dejavu-core`.
 
+## Mix library images with text
+
+Place the cursor in the editor and choose **+ Image**. Selecting a library image
+inserts it inline and closes the picker. You can type before, between and after
+images, including layouts such as dog → text → cat. Up to 8 images and 500 text
+characters are supported, including repeated images.
+
+Tap an image to change its individual size (3–10 mm), move it earlier/later in the
+text, or remove it. The move buttons work across line boundaries. You can also
+drag an image or cut and paste it at a different cursor position. Undo restores
+deleted or moved content. Clear the text for images-only labels.
+
+Images retain their requested size. Automatic text fitting preserves entered
+lines where possible; fixed-size text can wrap between words. If content does
+not fit, printing is disabled and the preview explains what to adjust.
+
+The web editor sends a structured `document` to `/api/preview` and `/api/print`.
+It accepts a Tiptap `doc` with `paragraph` nodes containing `text` (optional
+`bold`, `italic`, `underline` marks), `hardBreak`, and `libraryImage` nodes.
+An image uses `attrs: {"libraryId":"dog","sizeMm":6}`. Only bundled library IDs
+are accepted; arbitrary HTML and remote image sources are not rendered.
+Font, size, alignment and spacing use the same top-level settings as text labels.
+
+For example, the following prints an image between two text runs:
+
+```json
+{"document":{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"My "},{"type":"libraryImage","attrs":{"libraryId":"dog","sizeMm":6}},{"type":"text","text":" label"}]}]}}
+```
+
+The CLI and existing API also support the earlier grouped image layout:
+
+```sh
+nelko-bridge preview --text 'Pets' --add-library dog --add-library cat --icon-size 6
+nelko-bridge print --text 'Kitchen' --add-library coffee --image-position after --bold
+nelko-bridge preview --text '' --add-library heart --add-library star
+```
+
+The API accepts `library_ids` as an ordered list of 1–8 library IDs with optional
+`text`, `image_position` (`before` / `after` / `above` / `below`; default `before`),
+and `icon_size_mm` (3–10; default 6). Repeated IDs are allowed. Each image keeps
+the requested size; overflow is reported before printing. For example:
+
+```json
+{"text":"Pets","library_ids":["dog","cat"],"icon_size_mm":6,"image_position":"before","bold":true}
+```
+
+History saves and reprints the exact combined bitmap. Existing standalone library
+and upload modes continue to work.
+
 ## Print an image
 
-Choose **Image**, then select a PNG, JPEG, WebP, or GIF from your computer or
+Choose **Upload**, then select a PNG, JPEG, WebP, or GIF from your computer or
 phone, or choose **Library** for 48 bundled animals, nature images, everyday
 objects and familiar symbols. Search for dog, cat, heart, recycle and more, select
-an image, then use **Print Dog** (or the selected image name) to print directly.
+an image, check the preview, then use **Print label**.
 The library works offline and is grouped by category. On iPhone, save HEIC photos as JPEG first. Files can be up to 5 MiB and
 20 megapixels; animated files use their first frame. Original uploads are processed in
 memory; history saves only the rendered label.
@@ -226,6 +279,22 @@ and `service install`. Do not copy one computer's Bluetooth printer ID to anothe
 computer; let each host select its printer.
 
 ## Development
+
+The Tiptap editor uses plain JavaScript with a local esbuild bundle. The built
+`src/nelko_local_bridge/static/` assets are included in Git, wheels and source
+distributions. Running the bridge needs neither Node.js nor internet access.
+When changing `frontend/`, use Node.js 20+:
+
+```sh
+npm ci
+npm test
+npm run build
+```
+
+Commit rebuilt static assets with their source changes. The build also collects
+licenses for the bundled editor dependencies. Refresh the browser after rebuilding;
+there is no separate frontend server. Python rendering changes require restarting
+the bridge. Backend checks remain `uv run st project.test`.
 
 [stool](https://github.com/kumarvimal/stool) is a development dependency, pinned
 by `uv.lock`. Application source code does not import it. Runtime-only

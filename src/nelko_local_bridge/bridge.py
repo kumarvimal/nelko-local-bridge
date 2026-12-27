@@ -24,6 +24,8 @@ from .config import DEFAULT_PORT, state_path
 from .history import HistoryNotFound, HistoryStore, PAPER_KEYS
 from . import library
 from .text_render import render_text, text_settings
+from .composition import composition_settings, render_composition
+from .rich_text import document_settings, document_title, render_document
 from .image_input import (IMAGE_LIMIT_MESSAGE, MAX_ENCODED_IMAGE_CHARS,
                          MAX_IMAGE_PIXELS, decode_image, encode_image_file)
 
@@ -67,6 +69,10 @@ def settings(data):
     text = data.get("text", "")
     if not isinstance(text, str):
         raise ValueError("Label text must be a string.")
+    if "document" in data and (text.strip() or any(key in data for key in ("image", "library_id", "library_ids"))):
+        raise ValueError("Send a document or a legacy label source, not both.")
+    if "library_ids" in data and ("library_id" in data or "image" in data):
+        raise ValueError("Choose library_ids with optional text, or a single image source.")
     if "library_id" in data:
         if text.strip() or "image" in data:
             raise ValueError("Choose exactly one of text, image, or library_id.")
@@ -92,6 +98,10 @@ def settings(data):
             if type(value) is not type(default) or value not in choices:
                 raise ValueError(f"{key} must be one of: {', '.join(map(str, choices))}.")
             result[key] = value
+    elif "document" in data:
+        result = document_settings(data)
+    elif "library_ids" in data:
+        result = composition_settings(data)
     else:
         if not text.strip() or len(text) > 500:
             raise ValueError("Enter between 1 and 500 characters of label text.")
@@ -112,6 +122,10 @@ def settings(data):
 def render(label):
     """Landscape preview: paper length x 96-dot printable head width."""
     size = (round(label["length_mm"] * DPI / 25.4), HEAD_DOTS)
+    if "document" in label:
+        return render_document(label, size, DPI)
+    if "library_ids" in label:
+        return render_composition(label, size, DPI)
     if "image" in label:
         return render_image(label, size)
     return render_text(label, size, DPI)
@@ -361,6 +375,13 @@ async def home(_request):
     return web.FileResponse(ROOT / "index.html")
 
 
+async def static_file(request):
+    name = request.match_info["name"]
+    if name not in {"app.js", "app.css", "app.js.LEGAL.txt", "THIRD_PARTY_NOTICES.txt"}:
+        raise web.HTTPNotFound()
+    return web.FileResponse(ROOT / "static" / name, headers={"Cache-Control": "no-cache"})
+
+
 async def asset(request):
     name = request.match_info["name"]
     if name not in library.asset_names():
@@ -439,7 +460,12 @@ async def preview(request):
 
 async def print_label(request):
     label, image = await rendered_label(request)
-    if "library_id" in label:
+    if "document" in label:
+        source = (document_title(label["document"]), "document")
+    elif "library_ids" in label:
+        title = label["text"].splitlines()[0] if label["text"] else ", ".join(library.item(identifier)["name"] for identifier in label["library_ids"])
+        source = (title[:80], "mixed")
+    elif "library_id" in label:
         source = (library.item(label["library_id"])["name"], "library")
     elif "text" in label:
         source = (label["text"].splitlines()[0][:80], "text")
@@ -530,6 +556,7 @@ def create_app(state=None, state_file=None):
     app[RENDER_KEY] = asyncio.Semaphore(1)
     app[HISTORY_KEY] = HistoryStore(state_path(state_file).with_suffix(".history.sqlite3"))
     app.add_routes([web.get("/", home), web.get("/assets/{name}", asset),
+                    web.get("/static/{name}", static_file),
                     web.get("/api/printers", printers),
                     web.post("/api/select", select), web.get("/api/status", status),
                     web.get("/api/connection", connection), web.post("/api/disconnect", disconnect),

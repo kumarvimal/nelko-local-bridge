@@ -46,6 +46,9 @@ def label_options(parser):
     parser.add_argument("--gap", type=float, default=5, metavar="MM")
     parser.add_argument("--density", type=int, default=15, metavar="1-15")
     parser.add_argument("--copies", type=int, default=1, metavar="1-10")
+    parser.add_argument("--add-library", action="append", default=[], metavar="ID", help="Add a library image to --text; repeat for multiple images")
+    parser.add_argument("--image-position", choices=["before", "after", "above", "below"], default="before")
+    parser.add_argument("--icon-size", type=float, default=6, metavar="MM", help="Size of each added library image (3–10 mm)")
     parser.add_argument("--font-size", type=float, default=0, metavar="PT", help="Text size in points; 0 fits automatically (default)")
     parser.add_argument("--font-family", choices=["sans", "serif", "mono"], default="sans")
     parser.add_argument("--align", choices=["left", "center", "right"], default="center", help="Text alignment")
@@ -85,12 +88,17 @@ def parser():
 
 
 def label(args):
+    if args.add_library and args.text is None:
+        raise ValueError("Use --add-library with --text (use --text '' for images only).")
     data = {"copies": args.copies, "width_mm": args.width, "length_mm": args.length,
             "gap_mm": args.gap, "density": args.density}
     if args.text is not None:
         data.update(text=args.text, font_size=args.font_size, font_family=args.font_family,
                     text_align=args.align, line_spacing=args.line_spacing,
                     bold=args.bold, italic=args.italic, underline=args.underline)
+        if args.add_library:
+            data.update(library_ids=args.add_library, image_position=args.image_position,
+                        icon_size_mm=args.icon_size)
     elif args.library is not None:
         data.update(library_id=args.library, image_fit=args.fit,
                     image_rotation=args.rotate, image_mode=args.mode)
