@@ -25,9 +25,12 @@ def unit_text(root):
             value = value.replace("$", "$$")
         return json.dumps(value, ensure_ascii=False)
 
+    working_directory = str(root).replace("%", "%%")
+    if "\n" in working_directory or "\r" in working_directory:
+        raise invoke.Exit("The Linux service checkout path cannot contain line breaks.", code=1)
     return ("[Unit]\nDescription=Local Nelko P21 print bridge\n\n"
             "[Service]\nType=exec\n"
-            f"WorkingDirectory={quote(root)}\n"
+            f"WorkingDirectory={working_directory}\n"
             f"ExecStart={quote(root / '.venv/bin/python', True)} -u {quote(root / 'bridge.py', True)}\n"
             "Restart=on-failure\nRestartSec=5\nUMask=0077\n\n"
             "[Install]\nWantedBy=default.target\n")
@@ -46,6 +49,10 @@ def install(ctx, linger=False):
     if linger:
         run(["sudo", "loginctl", "enable-linger", getpass.getuser()])
     run(["systemctl", "--user", "enable", "--now", NAME])
+    try:
+        run(["systemctl", "--user", "is-active", "--quiet", NAME])
+    except invoke.Exit as error:
+        raise invoke.Exit("The service is not active. Inspect it with: uv run st service.logs", code=1) from error
     print(f"Installed {destination}")
     if not linger:
         print("To enable startup at boot and after logout, rerun with --linger.")

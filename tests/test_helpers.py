@@ -1,4 +1,5 @@
 from contextlib import redirect_stdout
+import configparser
 import io
 import json
 from pathlib import Path
@@ -7,12 +8,33 @@ import unittest
 from unittest.mock import MagicMock, patch
 import urllib.request
 
-from invoke import Context
+from invoke import Context, Exit
 
-from _stool import _common, bridge as commands
+from _stool import _common, bridge as commands, service
 
 
 class HelperTests(unittest.TestCase):
+    def test_service_working_directory_is_an_absolute_systemd_value(self):
+        configuration = configparser.ConfigParser(interpolation=None)
+        configuration.read_string(service.unit_text(Path("/home/user/Print Bridge")))
+        directory = configuration["Service"]["WorkingDirectory"]
+        self.assertTrue(Path(directory).is_absolute())
+        self.assertEqual(directory, "/home/user/Print Bridge")
+
+    def test_service_install_does_not_report_success_for_inactive_unit(self):
+        def run(args):
+            if "is-active" in args:
+                raise Exit(code=3)
+
+        with tempfile.TemporaryDirectory() as temporary, \
+             patch("_stool.service.sys.platform", "linux"), \
+             patch.dict("os.environ", {"XDG_CONFIG_HOME": temporary}), \
+             patch.object(service, "python"), patch.object(service, "run", side_effect=run), \
+             redirect_stdout(io.StringIO()) as output:
+            with self.assertRaises(Exit):
+                service.install.body(Context())
+            self.assertNotIn("Installed", output.getvalue())
+
     def test_print_helper_preserves_multiline_text_and_copy_count(self):
         text = 'Grüße\nBox "A"'
         with patch.object(commands, "request", return_value=b'{"sent":true,"copies":2}') as request, \
