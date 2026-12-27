@@ -7,13 +7,13 @@ Internet access is needed to install dependencies, then printing works locally.
 
 ## First start (Ubuntu / Debian)
 
-Put this project at `~/nelko-local-bridge`. Once it is published, clone the standalone
-printer repository there:
+Clone the private standalone repository at `~/nelko-local-bridge` using your
+GitHub SSH access:
 
 ```sh
 sudo apt-get update
 sudo apt-get install -y git bluez python3-venv iproute2 fonts-dejavu-core
-git clone YOUR_REPOSITORY_URL ~/nelko-local-bridge
+git clone git@github.com:kumarvimal/nelko-local-bridge.git ~/nelko-local-bridge
 cd ~/nelko-local-bridge
 sudo systemctl enable --now bluetooth
 uv sync --frozen
@@ -67,7 +67,9 @@ systemctl --user disable --now nelko-local-bridge.service
 
 The startup journal includes your private print link. After updating from GitHub,
 run `uv run st project.setup` and restart the service. Source files and installed Python
-packages remain local. See [README.md](README.md) for the HTTP printing command.
+packages remain local. See [README.md](README.md) for text and image printing. The bundled image and
+its license are included in Git, so `uv run st bridge.preview --sample` and the
+web page's **Try rocket sample** work without internet access after installation.
 
 ## Linux VM testing
 
