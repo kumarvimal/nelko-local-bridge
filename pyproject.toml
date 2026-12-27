@@ -18,7 +18,7 @@ dependencies = [
 nelko-bridge = "nelko_local_bridge.cli:main"
 
 [dependency-groups]
-dev = ["stool-tasks @ git+https://github.com/kumarvimal/stool"]
+dev = ["stool-tasks @ git+https://github.com/kumarvimal/stool", "psutil>=7.2,<8"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/nelko_local_bridge"]
