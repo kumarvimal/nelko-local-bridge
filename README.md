@@ -1,0 +1,123 @@
+# Nelko Local Bridge
+
+Run this bridge on a Mac or Linux computer near the P21. Open its private local link in Safari on
+an iPhone connected to the same network. Printing needs no Nelko app, account,
+or internet connection after dependencies have been installed. The computer must stay
+awake and the printer must stay powered on and within Bluetooth range.
+
+The bridge is a standalone Python program with a local web interface and HTTP
+printing API. [Linux installation and boot service](LINUX.md) are included. On
+macOS, launch it from Terminal or `Start Labels.command`; Terminal may need its
+own Bluetooth permission.
+
+## Start on macOS
+
+Requires Python 3.11+, Git, and [uv](https://docs.astral.sh/uv/).
+
+```sh
+cd nelko-local-bridge
+uv sync --frozen
+uv run st bridge.start
+```
+
+The terminal shows a Mac link and a LAN link with the Mac's IP address. Open the
+LAN link on the iPhone. The fragment in that link gives access to printing; keep
+the link private. Safari remembers it on that device. Bookmark the full link.
+Stop the bridge with Ctrl-C. It does not install a background service.
+After the first `uv sync`, you can also double-click `Start Labels.command` to
+run it in Terminal. If another copy is running, stop that copy first.
+
+1. Turn the P21 on. Fully close the Nelko app so it releases Bluetooth.
+2. Click **Connect**. If several P21s are nearby, use **Find printers** and select yours.
+3. macOS may ask for Bluetooth or Local Network access. Allow the terminal app
+   running the bridge. You can also enable it under System Settings → Privacy &
+   Security → Bluetooth / Local Network. If macOS Firewall asks, allow incoming
+   connections for this local server.
+4. Enter label text, check the preview and paper dimensions, then print.
+
+The default roll is 14 × 40 mm, with a 5 mm gap. A readable roll tag updates
+the width and length when you connect. Set the gap to match your actual labels.
+The P21 head is 96 dots wide (about 12 mm), even with a wider roll.
+
+If the printer cannot be found, disconnect other devices and restart it. Its
+Bluetooth LE interface may not advertise while a Bluetooth Classic connection
+is active. A blue indicator can mean a Bluetooth link is already open. If closing
+the Nelko app does not release it, temporarily switch Bluetooth off in iPhone
+Settings, then restart the printer. Wi-Fi can stay on for browser printing.
+The selected printer is remembered in the ignored `.local-state.json`.
+Use **Find printers** to change it. A Mac IP address may change when it reconnects
+to Wi-Fi; restart the bridge to see the current link.
+
+Use `uv run bridge.py --scan` for discovery without connecting or printing.
+Use `caffeinate -i uv run bridge.py` to keep the Mac awake while the bridge runs.
+Closing a laptop lid may still suspend it. The bridge does not change the P21's
+own automatic power-off setting.
+
+## Print from a command
+
+On the bridge computer, the helpers read the local private token automatically:
+
+```sh
+uv run st bridge.status
+uv run st bridge.print --text 'Storage box' --copies 1
+uv run st bridge.preview --text 'Storage box' --output label-preview.png
+```
+
+Use the token from your private link and the bridge computer's current local address:
+
+```sh
+curl http://BRIDGE-IP:8765/api/print \
+  -H 'X-Print-Token: TOKEN-FROM-YOUR-LINK' \
+  -H 'Content-Type: application/json' \
+  -d '{"text":"Storage box","width_mm":14,"length_mm":40,"gap_mm":5,"copies":1}'
+```
+
+`GET /api/status` queries the printer. `POST /api/preview` accepts the same label
+JSON and returns a PNG without touching the printer. All `/api/` endpoints
+require the token header. `density` defaults to 15 (range 1–15); `copies` is 1–10.
+Labels are text-only, including multiple lines. Use **Print label** on this page
+instead of Safari's system Print menu; AirPrint is not implemented.
+
+The server listens on the local network using HTTP. Use it on your trusted home
+network and do not forward its port on the router. Jobs are serialized and never
+retried automatically. A successful response means Bluetooth accepted the job;
+the P21 does not provide confirmation that a physical label finished printing.
+
+## Development
+
+Project commands use [stool](https://github.com/kumarvimal/stool), installed from
+GitHub and pinned by `uv.lock`. No sibling stool checkout is required. Prefix
+commands with `uv run`, or activate `.venv` and use `st` directly.
+
+| Command | Action |
+| --- | --- |
+| `uv run st project.setup` | Install the locked dependencies |
+| `uv run st project.test` | Run checks without printing |
+| `uv run st bridge.start` | Start the bridge in the foreground |
+| `uv run st bridge.scan` | Find nearby P21s |
+| `uv run st bridge.status` | Read printer status through the running bridge |
+| `uv run st bridge.print --text 'Label'` | Print through the running bridge |
+| `uv run st bridge.preview --text 'Label'` | Save a PNG without using Bluetooth |
+| `uv run st service.install --linger` | Install/start a Linux user service, including boot startup |
+| `uv run st service.status` | Show Linux service status |
+| `uv run st service.restart` | Restart the Linux service |
+| `uv run st service.stop` | Stop the Linux service |
+| `uv run st service.logs` | Show Linux service logs and private print link |
+
+Use `uv run st --list` to see all commands, and `uv run st --help bridge.print`
+for task options. `./start.sh` remains available to start the bridge directly.
+
+```sh
+uv run st project.test
+```
+
+The BLE transport uses Bleak: CoreBluetooth on macOS and BlueZ/D-Bus on Linux.
+Text rasterization uses Pillow. All
+fonts and page resources are local. The bridge connects only to the selected
+printer and accepts local HTTP requests; it makes no internet requests.
+
+Protocol reference: [merlinschumacher/nelko-p21-print](https://github.com/merlinschumacher/nelko-p21-print).
+The implementation here uses the documented TSPL command format and conservative
+20-byte BLE writes with a 15 ms pause. Each setup command, bitmap transfer, and
+final PRINT command is sent separately. ESC status queries include CRLF, as
+required by the tested P21 firmware 4.2.14. It does not modify firmware.

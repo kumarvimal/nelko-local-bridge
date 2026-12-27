@@ -1,0 +1,13 @@
+[Unit]
+Description=Local Nelko P21 print bridge
+
+[Service]
+Type=exec
+WorkingDirectory=%h/nelko-local-bridge
+ExecStart=%h/nelko-local-bridge/.venv/bin/python -u %h/nelko-local-bridge/bridge.py
+Restart=on-failure
+RestartSec=5
+UMask=0077
+
+[Install]
+WantedBy=default.target

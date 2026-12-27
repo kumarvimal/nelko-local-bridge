@@ -1,0 +1,14 @@
+[project]
+name = "nelko-local-bridge"
+version = "0.1.0"
+description = "Local web and command printing for the Nelko P21"
+requires-python = ">=3.11"
+dependencies = [
+  "aiohttp>=3.11,<4",
+  "bleak>=1.1,<4",
+  "pillow>=11,<13",
+  "stool-tasks @ git+https://github.com/kumarvimal/stool",
+]
+
+[tool.uv]
+package = false

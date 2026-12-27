@@ -1,0 +1,89 @@
+# Run the bridge on Linux
+
+The Python bridge runs on the Linux computer near the printer. Your iPhone opens
+its web page over Wi-Fi. The Linux computer handles printing directly over
+Bluetooth, independently of the vendor app or cloud services. It needs a Bluetooth LE adapter and BlueZ 5.55+.
+Internet access is needed to install dependencies, then printing works locally.
+
+## First start (Ubuntu / Debian)
+
+Put this project at `~/nelko-local-bridge`. Once it is published, clone the standalone
+printer repository there:
+
+```sh
+sudo apt-get update
+sudo apt-get install -y git bluez python3-venv iproute2 fonts-dejavu-core
+git clone YOUR_REPOSITORY_URL ~/nelko-local-bridge
+cd ~/nelko-local-bridge
+sudo systemctl enable --now bluetooth
+uv sync --frozen
+uv run st bridge.start
+```
+
+Install [uv](https://docs.astral.sh/uv/getting-started/installation/) first if it
+is not already available. Run the bridge as your normal user. On installations
+with Bluetooth disabled, enable the adapter using `bluetoothctl power on`.
+
+Stop the existing Mac bridge before connecting from Linux. Restart the P21 with
+the Nelko app closed. Only one host should control the printer. Open the private
+LAN link printed by the Linux bridge in Safari, then click **Connect**. Use **Find
+printers** if a selection is needed. The Mac can now be off.
+
+Clone/copy the source files, including `pyproject.toml` and `uv.lock`, but leave
+out `.venv` and `.local-state.json`. A Python environment must be installed for
+the destination OS. macOS uses a machine-specific Bluetooth UUID; Linux finds
+the printer by its Bluetooth address. The new host creates its own state and
+private print link during the first start.
+
+If the page cannot be reached from the phone, check that both devices are on the
+same LAN and that the Linux firewall allows TCP port 8765 from that LAN. This
+service is intended for your home network, without router port forwarding.
+
+## Start at boot and keep running after SSH logout
+
+After verifying the foreground start above, stop it with Ctrl-C, then install the
+service as the same normal user:
+
+```sh
+uv run st service.install --linger
+```
+
+This writes a user service for the actual checkout path, enables it, and enables
+user lingering with sudo. The static `linux/nelko-local-bridge.service` is also
+provided as an example for the canonical `~/nelko-local-bridge` location.
+
+Systemd runs the local Python program directly, without a foreground Terminal
+session or a runtime dependency on uv. Lingering starts the user service manager at boot and keeps it alive
+after logout. The computer must remain powered on and awake; the P21 must be on
+and in Bluetooth range. The bridge reconnects when the next job arrives.
+
+```sh
+uv run st service.status
+uv run st service.logs
+uv run st service.restart
+uv run st service.stop
+systemctl --user disable --now nelko-local-bridge.service
+```
+
+The startup journal includes your private print link. After updating from GitHub,
+run `uv run st project.setup` and restart the service. Source files and installed Python
+packages remain local. See [README.md](README.md) for the HTTP printing command.
+
+## Linux VM testing
+
+A VM can test installation, rendering, HTTP endpoints, and systemd service
+startup. The Mac's built-in Bluetooth radio is not exposed to the Lima VM used
+for this project's test. A physical Bluetooth print from Linux requires a Linux
+host with its own supported adapter (or a USB Bluetooth adapter passed into a VM
+that supports that passthrough). Software checks without an adapter do not prove
+the Linux Bluetooth print path.
+
+Verified in an Ubuntu 24.04 ARM64 VM with Python 3.12.3 and BlueZ 5.72: clean
+dependency installation, unit/integration checks, HTTP page and preview, request
+authentication, and automatic service startup after reboot. The VM exposes no
+Bluetooth controller and lacks the Bluetooth kernel module, so physical printing
+from Linux remains to be verified on a host with a supported adapter. The Mac
+Bluetooth path has been tested with a clear physical label.
+
+Backend documentation: [Bleak on Linux](https://bleak.readthedocs.io/en/latest/backends/linux.html).
+Background services: [systemd user lingering](https://www.freedesktop.org/software/systemd/man/latest/loginctl.html).

@@ -1,0 +1,12 @@
+.local-state.json
+.venv/
+__pycache__/
+.DS_Store
+.agent-work/
+/label-preview.png
+# Keep project tasks visible even when the user's global ignore excludes stool.
+!tasks.py
+!_stool/
+!_stool/**
+**/__pycache__/
+*.py[cod]
