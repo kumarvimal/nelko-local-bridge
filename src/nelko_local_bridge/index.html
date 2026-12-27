@@ -35,7 +35,16 @@
   #preview img { width: 100%; max-width: 440px; border-radius: 5px; box-shadow: 0 3px 12px #20302b18; image-rendering: pixelated; }
   #notice { padding: 14px 0 0; line-height: 1.5; font-size: 14px; white-space: pre-line; }
   #notice.error { color: #a63131; }
-  #printer { flex: 1; min-width: 170px; }
+  #printer { flex: 1; min-width: 190px; }
+  #printer-name { font-weight: 600; color: #294432; }
+  #printer-details { margin-top: 5px; }
+  .printer-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  #printer-state { display: inline-flex; align-items: center; gap: 10px; padding: 14px 20px; border-radius: 12px; background: #e3ecdb; color: #294c35; font-size: 18px; font-weight: 600; min-height: 48px; }
+  #printer-state::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: currentColor; flex: none; }
+  #printer-state[data-tone="busy"] { background: #fff0d6; color: #805d1c; }
+  #printer-state[data-tone="error"] { background: #fae9e5; color: #a63131; }
+  #disconnect { background: transparent; border: 1px solid #cbd4c8; font-size: 14px; padding: 10px 14px; }
+  #printer-error { color: #a63131; margin-top: 8px; }
   #choices { margin-top: 14px; }
   small { display: block; color: #657369; line-height: 1.5; margin-top: 12px; }
   footer { text-align: center; font-size: 12px; color: #657369; margin-top: 25px; }
@@ -44,7 +53,13 @@
 <header><div><h1>Local labels</h1><p>Your P21, on your home network.</p></div><span class="badge">No cloud required</span></header>
 <section>
   <h2>Printer</h2>
-  <div class="row"><p id="printer">Turn on your P21 and close the Nelko app.</p><button id="connect" type="button">Connect</button><button id="scan" type="button">Find printers</button></div>
+  <div class="row">
+    <div id="printer"><p id="printer-name">Not connected</p><p id="printer-details">Turn on your P21 and close the Nelko app.</p><p id="printer-error" hidden></p></div>
+    <div class="printer-actions">
+      <span id="printer-state" role="status" aria-live="polite" aria-atomic="true" hidden><span id="printer-status"></span></span>
+      <button id="connect" type="button">Connect</button><button id="disconnect" type="button" hidden>Disconnect</button><button id="scan" type="button">Find printers</button>
+    </div>
+  </div>
   <div id="choices" hidden><label>Choose your P21<select id="devices"></select></label><button id="select" type="button" style="margin-top:10px">Use this printer</button></div>
   <small>Keep this computer awake, near the printer, and on the same network as your iPhone.</small>
 </section>
@@ -87,9 +102,13 @@
   const token = incoming || localStorage.getItem('p21-token') || '';
   let previewUrl, previewTimer, generation = 0, fileGeneration = 0;
   let imageData = '', busy = false, previewReady = false;
+  let connectionState = { connected: false, ready: false, activity: 'idle' };
+  let localActivity = 'idle', connectionGeneration = 0, connectionTimer, lastRollKey = '';
   function syncButtons() {
     document.querySelectorAll('button').forEach(button => button.disabled = busy);
-    $('print').disabled = busy || !previewReady;
+    const active = localActivity !== 'idle' || connectionState.activity !== 'idle';
+    $('disconnect').disabled = busy || active;
+    $('print').disabled = busy || active || !previewReady || !connectionState.connected || !connectionState.ready;
   }
   function invalidatePreview() { ++generation; previewReady = false; $('preview').textContent = 'Preparing preview…'; syncButtons(); }
   function showContent() {
@@ -102,7 +121,7 @@
   function notice(message, error = false) { $('notice').textContent = message; $('notice').className = error ? 'error' : ''; }
   async function api(path, data) {
     const response = await fetch('/api/' + path, { method: data === undefined ? 'GET' : 'POST', headers: { 'X-Print-Token': token, 'Content-Type': 'application/json' }, body: data === undefined ? undefined : JSON.stringify(data) });
-    if (!response.ok) { const result = await response.json(); throw new Error(result.error || 'Request failed.'); }
+    if (!response.ok) { const result = await response.json().catch(() => ({})); throw new Error(result.error || (response.status === 404 ? 'Restart the bridge to load the updated printer controls.' : 'Request failed.')); }
     return response;
   }
   function label() {
@@ -153,21 +172,74 @@
     try { await fn(); } catch (error) { notice(error.message, true); }
     finally { busy = false; syncButtons(); }
   }
-  function showStatus(info) {
-    $('printer').textContent = info.status + (info.battery !== undefined ? ' · ' + info.battery + '% battery' : '');
-    if (info.roll && info.roll.width_mm >= 12 && info.roll.width_mm <= 15 && info.roll.length_mm >= 10 && info.roll.length_mm <= 100) {
-      $('width_mm').value = info.roll.width_mm; $('length_mm').value = info.roll.length_mm; updatePreview();
-    }
-    notice(info.ready ? 'Connected. Ready to print.' : info.status, !info.ready);
+  function renderConnection() {
+    const info = connectionState;
+    const activity = info.activity !== 'idle' ? info.activity : localActivity;
+    const active = activity !== 'idle';
+    $('connect').hidden = info.connected || active;
+    $('scan').hidden = info.connected || active;
+    $('disconnect').hidden = !info.connected;
+    $('printer-state').hidden = !info.connected && !active;
+    $('printer-name').textContent = info.connected ? 'Connected to ' + (info.name || 'P21') : active ? 'P21' : 'Not connected';
+    const descriptions = [];
+    if (info.connected && info.battery !== undefined) descriptions.push(info.battery + '% battery' + (info.charging ? ' · charging' : ''));
+    if (info.connected && info.roll) descriptions.push(info.roll.width_mm + ' × ' + info.roll.length_mm + ' mm roll');
+    $('printer-details').textContent = descriptions.join(' · ') || (info.connected ? 'Bluetooth connected' : active ? 'Connecting to your printer…' : 'Turn on your P21 and close the Nelko app.');
+    $('printer-error').hidden = !info.error;
+    $('printer-error').textContent = info.error || '';
+    const phases = { connecting: 'Connecting…', preparing: 'Preparing label…', sending: 'Sending label…', disconnecting: 'Disconnecting…' };
+    const status = phases[activity] || info.status || 'Checking status…';
+    if ($('printer-status').textContent !== status) $('printer-status').textContent = status;
+    $('printer-state').dataset.tone = active || [2, 16, 32].includes(info.status_code) ? 'busy' : info.ready ? 'ready' : 'error';
+    if (info.connected) $('choices').hidden = true;
+    if (info.connected && info.roll && info.roll.width_mm >= 12 && info.roll.width_mm <= 15 && info.roll.length_mm >= 10 && info.roll.length_mm <= 100) {
+      const key = info.id + ':' + info.roll.width_mm + ':' + info.roll.length_mm;
+      if (key !== lastRollKey) {
+        lastRollKey = key;
+        if (Number($('width_mm').value) !== info.roll.width_mm || Number($('length_mm').value) !== info.roll.length_mm) {
+          $('width_mm').value = info.roll.width_mm; $('length_mm').value = info.roll.length_mm; updatePreview();
+        }
+      }
+    } else if (!info.connected && !active) lastRollKey = '';
+    syncButtons();
   }
-  $('connect').onclick = () => action(async () => showStatus(await (await api('status')).json()));
+  function showConnection(info) { connectionState = info; renderConnection(); }
+  async function refreshConnection() {
+    const current = ++connectionGeneration;
+    try {
+      const info = await (await api('connection')).json();
+      if (current === connectionGeneration) showConnection(info);
+    } catch (error) {
+      if (current === connectionGeneration) showConnection({ connected: false, ready: false, activity: 'idle', error: error.message });
+    }
+  }
+  async function pollConnection() {
+    clearTimeout(connectionTimer);
+    if (!document.hidden) await refreshConnection();
+    connectionTimer = setTimeout(pollConnection, connectionState.activity === 'sending' || localActivity === 'preparing' ? 1000 : 3000);
+  }
+  function printerAction(activity, fn) {
+    return action(async () => {
+      ++connectionGeneration; localActivity = activity; renderConnection();
+      try { await fn(); }
+      finally { localActivity = 'idle'; await refreshConnection(); }
+    });
+  }
+  $('connect').onclick = () => printerAction('connecting', async () => {
+    const info = await (await api('status')).json(); showConnection(info);
+    notice(info.ready ? 'Connected. Ready to print.' : 'Connected. ' + info.status + '.');
+  });
+  $('disconnect').onclick = () => printerAction('disconnecting', async () => {
+    showConnection(await (await api('disconnect', {})).json());
+    notice('Disconnected. The printer is available to other devices.');
+  });
   $('scan').onclick = () => action(async () => {
     const result = await (await api('printers')).json();
     $('devices').replaceChildren(...result.printers.map(device => { const option = new Option((device.name || 'P21') + ' · ' + device.id.slice(-8), device.id); return option; }));
     $('choices').hidden = result.printers.length === 0;
     notice(result.printers.length ? 'Choose your printer below.' : 'No P21 found. Turn it on and fully close the Nelko app. Restart the printer if another device is connected.');
   });
-  $('select').onclick = () => action(async () => showStatus(await (await api('select', { id: $('devices').value })).json()));
+  $('select').onclick = () => printerAction('connecting', async () => { showConnection(await (await api('select', { id: $('devices').value })).json()); notice('Printer connected.'); });
   $('image-file').onchange = () => {
     const file = $('image-file').files[0];
     if (file) loadImage(file, file.name);
@@ -181,8 +253,8 @@
   });
   $('label-form').onsubmit = event => {
     event.preventDefault();
-    if (busy || !previewReady) return;
-    action(async () => { await api('print', label()); notice('Sent to the printer. Check your label.'); });
+    if (busy || !previewReady || !connectionState.connected || !connectionState.ready) return;
+    printerAction('preparing', async () => { await api('print', label()); notice('Sent to the printer. Check your label.'); });
   };
   $('label-form').oninput = event => {
     if (event.target.id === 'image-file') return;
@@ -190,6 +262,7 @@
     clearTimeout(previewTimer); previewTimer = setTimeout(updatePreview, 300);
   };
   if (!token) notice('Open the private print link shown on the bridge computer to get started.', true);
-  else updatePreview();
+  else { updatePreview(); pollConnection(); }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && token) pollConnection(); });
 </script>
 </html>

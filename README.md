@@ -36,6 +36,20 @@ run it in Terminal. If another copy is running, stop that copy first.
    connections for this local server.
 4. Enter label text, or choose **Image** to upload artwork. Check the preview and paper dimensions, then print.
 
+When connected, the printer card replaces **Connect** with the reported printer
+state, battery and roll details, plus a **Disconnect** action. Visible pages refresh
+status about every three seconds, including detecting a lost Bluetooth link.
+During a job the card shows **Sending label…**; afterwards it reads the device's
+**Busy**, **Ready**, or error state. The P21 has no physical print-completion
+acknowledgement, so sending a label is not treated as proof that it finished.
+Status commands wait until the bitmap transfer is over.
+
+**Disconnect** releases Bluetooth without forgetting the selected printer. Polling
+does not reconnect it; use **Connect** when you want to print again. Disconnect is
+unavailable during a label transfer. Other open pages see the shared connection
+state too. If the bridge was already running when you updated the source, restart
+it and refresh the page to load the new printer controls.
+
 The default roll is 14 × 40 mm, with a 5 mm gap. A readable roll tag updates
 the width and length when you connect. Set the gap to match your actual labels.
 The P21 head is 96 dots wide (about 12 mm), even with a wider roll.
@@ -104,7 +118,10 @@ curl http://BRIDGE-IP:8765/api/print \
   -d '{"text":"Storage box","width_mm":14,"length_mm":40,"gap_mm":5,"copies":1}'
 ```
 
-`GET /api/status` queries the printer. `POST /api/preview` accepts the same label
+`GET /api/status` connects if needed and queries the printer.
+`GET /api/connection` refreshes an existing connection without reconnecting and
+returns cached activity immediately during a transfer. `POST /api/disconnect`
+releases the connection (409 if a transfer is active). `POST /api/preview` accepts the same label
 JSON and returns a PNG without touching the printer. All `/api/` endpoints
 require the token header. `density` defaults to 15 (range 1–15); `copies` is 1–10.
 Send either `text` (including multiple lines) or `image` (base64 file bytes or a
