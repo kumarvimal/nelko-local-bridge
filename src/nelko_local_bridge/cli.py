@@ -46,6 +46,12 @@ def label_options(parser):
     parser.add_argument("--gap", type=float, default=5, metavar="MM")
     parser.add_argument("--density", type=int, default=15, metavar="1-15")
     parser.add_argument("--copies", type=int, default=1, metavar="1-10")
+    parser.add_argument("--font-size", type=float, default=0, metavar="PT", help="Text size in points; 0 fits automatically (default)")
+    parser.add_argument("--font-family", choices=["sans", "serif", "mono"], default="sans")
+    parser.add_argument("--align", choices=["left", "center", "right"], default="center", help="Text alignment")
+    parser.add_argument("--line-spacing", type=int, default=3, metavar="DOTS", help="Extra gap between text lines (0–20 dots)")
+    for style in ("bold", "italic", "underline"):
+        parser.add_argument("--" + style, action="store_true", help=style.capitalize() + " text")
     parser.add_argument("--fit", choices=["contain", "cover"], default="contain")
     parser.add_argument("--rotate", type=int, choices=[0, 90, 180, 270], default=0, help="Clockwise image rotation")
     parser.add_argument("--mode", choices=["threshold", "dither"], default="threshold")
@@ -82,7 +88,9 @@ def label(args):
     data = {"copies": args.copies, "width_mm": args.width, "length_mm": args.length,
             "gap_mm": args.gap, "density": args.density}
     if args.text is not None:
-        data["text"] = args.text
+        data.update(text=args.text, font_size=args.font_size, font_family=args.font_family,
+                    text_align=args.align, line_spacing=args.line_spacing,
+                    bold=args.bold, italic=args.italic, underline=args.underline)
     elif args.library is not None:
         data.update(library_id=args.library, image_fit=args.fit,
                     image_rotation=args.rotate, image_mode=args.mode)

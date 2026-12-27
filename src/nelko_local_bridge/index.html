@@ -21,6 +21,11 @@
   .modes legend { font-size: 13px; color: #516158; margin-bottom: 10px; }
   .modes label { display: flex; align-items: center; gap: 7px; font-size: 16px; }
   .modes input { width: auto; margin: 0; accent-color: #274c37; }
+  .text-styles { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+  .text-styles label { display: flex; align-items: center; gap: 7px; padding: 10px 14px; border: 1px solid #cbd4c8; border-radius: 9px; font-size: 15px; cursor: pointer; min-height: 44px; }
+  .text-styles label:has(input:checked) { background: #e3ecdb; border-color: #274c37; color: #274c37; }
+  .text-styles input { width: auto; margin: 0; accent-color: #274c37; }
+  #preview[data-state="error"] { color: #a63131; }
   #image-name { overflow-wrap: anywhere; }
   .library-tools { display: flex; flex-wrap: wrap; gap: 7px; margin: 12px 0; }
   .library-tools button { font-size: 13px; padding: 8px 12px; min-height: 36px; }
@@ -93,7 +98,24 @@
       <label><input type="radio" name="content" id="image-mode" value="image">Upload</label>
       <label><input type="radio" name="content" id="library-mode" value="library">Library</label>
     </fieldset>
-    <div id="text-panel"><textarea id="text" maxlength="500" aria-label="Label text" placeholder="What goes on your label?">Hello from home</textarea></div>
+    <div id="text-panel">
+      <textarea id="text" maxlength="500" aria-label="Label text" placeholder="What goes on your label?">Hello from home</textarea>
+      <fieldset id="text-formatting" style="border:0;padding:0;margin:18px 0 0">
+        <legend style="font-size:13px;color:#516158">Text formatting</legend>
+        <div class="fields" style="margin-top:6px">
+          <label>Font<select id="font_family"><option value="sans">Sans serif</option><option value="serif">Serif</option><option value="mono">Monospace</option></select></label>
+          <label>Font size (pt)<input id="font_size" type="number" min="6" max="72" step="0.5" placeholder="Auto fit" aria-describedby="text-format-help"></label>
+          <label>Alignment<select id="text_align"><option value="left">Left</option><option value="center" selected>Center</option><option value="right">Right</option></select></label>
+          <label>Line spacing<select id="line_spacing"><option value="0">Tight</option><option value="3" selected>Normal</option><option value="8">Wide</option><option value="14">Extra wide</option></select></label>
+        </div>
+        <div class="text-styles">
+          <label><input id="bold" type="checkbox"><strong>Bold</strong></label>
+          <label><input id="italic" type="checkbox"><em>Italic</em></label>
+          <label><input id="underline" type="checkbox"><span style="text-decoration:underline">Underline</span></label>
+        </div>
+        <small id="text-format-help">Leave font size empty to fit automatically. Formatting applies to the whole label. Add line breaks for multiple lines.</small>
+      </fieldset>
+    </div>
     <div id="library-panel" hidden>
       <label>Search image library<input id="library-search" type="search" placeholder="Dog, cat, heart, recycle…"></label>
       <div id="library-categories" class="library-tools" aria-label="Image categories"></div>
@@ -122,7 +144,7 @@
       <label>Darkness (1–15)<input id="density" type="number" min="1" max="15" value="15" required></label>
     </div><small>Match the gap to your label roll if the feed is misaligned. The P21 prints across a 12 mm area of the roll.</small></details>
   </section>
-  <section><h2>Print preview</h2><div id="preview"><span>Preparing preview…</span></div><small id="preview-help">Text shrinks to fit. Add line breaks for multiple lines.</small><button class="primary" id="print" type="submit" disabled>Print label</button><div id="notice" role="status" aria-live="polite"></div></section>
+  <section><h2>Print preview</h2><div id="preview" role="status" aria-live="polite" aria-label="Live label preview"><span>Preparing preview…</span></div><small id="preview-help">Live preview updates as you type and change formatting. These are the exact pixels sent to the printer.</small><button class="primary" id="print" type="submit" disabled>Print label</button><div id="notice" role="status" aria-live="polite"></div></section>
 </form>
 <section>
   <div class="section-heading"><h2>Print history</h2><button id="history-refresh" type="button">Refresh</button><button id="history-clear" class="delete" type="button">Clear history</button></div>
@@ -152,15 +174,15 @@
     $('print-library').disabled = !deviceReady || !previewReady || !selectedLibrary;
     document.querySelectorAll('.history-reprint').forEach(button => button.disabled = !deviceReady);
   }
-  function invalidatePreview() { ++generation; previewReady = false; $('preview').textContent = 'Preparing preview…'; syncButtons(); }
+  function invalidatePreview() { ++generation; previewReady = false; $('preview').dataset.state = 'loading'; $('preview').textContent = 'Preparing preview…'; syncButtons(); }
   function showContent() {
     const isLibrary = $('library-mode').checked;
     const isImage = $('image-mode').checked || isLibrary;
-    $('text-panel').hidden = isImage; $('image-panel').hidden = !isImage;
+    $('text-panel').hidden = isImage; $('text-formatting').disabled = isImage; $('image-panel').hidden = !isImage;
     $('library-panel').hidden = !isLibrary; $('upload-controls').hidden = isLibrary;
     $('preview-help').textContent = isImage
       ? 'This is the exact black-and-white bitmap sent to the printer. Simple, high-contrast images work best on small labels.'
-      : 'Text shrinks to fit. Add line breaks for multiple lines.';
+      : 'Live preview updates as you type and change formatting. These are the exact pixels sent to the printer.';
   }
   function notice(message, error = false) { $('notice').textContent = message; $('notice').className = error ? 'error' : ''; $('library-feedback').textContent = message; }
   async function api(path, data, method) {
@@ -180,22 +202,28 @@
       }
       Object.assign(data, { image_fit: $('image_fit').value,
         image_mode: $('image_mode').value, image_rotation: Number($('image_rotation').value) });
-    } else data.text = $('text').value;
+    } else {
+      data.text = $('text').value;
+      Object.assign(data, { font_family: $('font_family').value, font_size: Number($('font_size').value),
+        text_align: $('text_align').value, line_spacing: Number($('line_spacing').value),
+        bold: $('bold').checked, italic: $('italic').checked, underline: $('underline').checked });
+    }
     return data;
   }
   async function updatePreview() {
     invalidatePreview();
     const current = generation;
     try {
+      if (!$('label-form').checkValidity()) throw new Error('Check the label settings. Font size must be 6–72 pt, or empty for auto fit.');
       const response = await api('preview', label());
       const blob = await response.blob();
       if (current !== generation) return;
       if (previewUrl) URL.revokeObjectURL(previewUrl);
       previewUrl = URL.createObjectURL(blob);
       const image = new Image(); image.alt = 'Label print preview'; image.src = previewUrl;
-      $('preview').replaceChildren(image);
+      $('preview').dataset.state = 'ready'; $('preview').replaceChildren(image);
       previewReady = true; syncButtons();
-    } catch (error) { if (current === generation) $('preview').textContent = error.message; }
+    } catch (error) { if (current === generation) { $('preview').dataset.state = 'error'; $('preview').textContent = error.message; } }
   }
   async function loadImage(blob, name) {
     const current = ++fileGeneration;
@@ -388,7 +416,7 @@
   };
   function printCurrent(event) {
     if (event) event.preventDefault();
-    if (busy || !previewReady || !connectionState.connected || !connectionState.ready) return;
+    if (busy || !previewReady || !connectionState.connected || !connectionState.ready || !$('label-form').reportValidity()) return;
     printerAction('preparing', async () => {
       const result = await (await api('print', label())).json();
       notice(result.warning || 'Sent to the printer. Check your label.'); await loadHistory();

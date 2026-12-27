@@ -70,6 +70,34 @@ Use `caffeinate -i nelko-bridge start` to keep the Mac awake while the bridge ru
 Closing a laptop lid may still suspend it. The bridge does not change the P21's
 own automatic power-off setting.
 
+## Style and preview text
+
+Choose **Text** and type your label. The live preview updates as you type and
+change formatting, showing the exact monochrome pixels sent to the printer.
+Choose Sans serif, Serif or Monospace; set bold, italic or underline; align text
+left, center or right; and adjust the gap between lines. Formatting applies to
+the whole label. Add line breaks for multiple lines.
+
+Leave **Font size (pt)** empty for automatic fitting, or enter 6–72 points for a
+fixed size. A fixed size is never silently shrunk: if it does not fit, the preview
+explains how to fix it and printing stays disabled. Small labels usually need
+smaller sizes, especially with multiple lines. History reprints preserve the
+formatted bitmap exactly.
+
+The CLI accepts the same formatting for `preview` and `print`:
+
+```sh
+nelko-bridge preview --text 'Storage box' --font-size 12 --bold --align left
+nelko-bridge print --text 'Kitchen' --font-family serif --italic --underline
+```
+
+The text API accepts `font_family` (`sans` / `serif` / `mono`), `font_size` (0 for
+auto fit, or 6–72 points), `bold`, `italic`, `underline` (booleans), `text_align`
+(`left` / `center` / `right`), and `line_spacing` (0–20 printer dots of extra line
+gap; CLI: `--line-spacing`). Defaults are sans, automatic size, plain text,
+center alignment, and a 3-dot gap. macOS uses the local Arial, Times New Roman
+and Courier New fonts; Linux uses DejaVu from `fonts-dejavu-core`.
+
 ## Print an image
 
 Choose **Image**, then select a PNG, JPEG, WebP, or GIF from your computer or

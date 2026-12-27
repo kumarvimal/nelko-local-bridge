@@ -18,11 +18,12 @@ import warnings
 
 from aiohttp import web
 from bleak import BleakClient, BleakScanner
-from PIL import Image, ImageDraw, ImageFont, ImageOps, UnidentifiedImageError
+from PIL import Image, ImageOps, UnidentifiedImageError
 
 from .config import DEFAULT_PORT, state_path
 from .history import HistoryNotFound, HistoryStore, PAPER_KEYS
 from . import library
+from .text_render import render_text, text_settings
 from .image_input import (IMAGE_LIMIT_MESSAGE, MAX_ENCODED_IMAGE_CHARS,
                          MAX_IMAGE_PIXELS, decode_image, encode_image_file)
 
@@ -94,7 +95,7 @@ def settings(data):
     else:
         if not text.strip() or len(text) > 500:
             raise ValueError("Enter between 1 and 500 characters of label text.")
-        result = {"text": text.strip()}
+        result = {"text": text.strip(), **text_settings(data)}
     for key, default, low, high in (
         ("width_mm", 14, 12, 15), ("length_mm", 40, 10, 100),
         ("gap_mm", 5, 0, 10), ("density", 15, 1, 15), ("copies", 1, 1, 10),
@@ -108,33 +109,12 @@ def settings(data):
     return result
 
 
-def font(size):
-    for path in (
-        "/System/Library/Fonts/Supplemental/Arial.ttf",
-        "/Library/Fonts/Arial.ttf",
-        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-    ):
-        if Path(path).exists():
-            return ImageFont.truetype(path, size)
-    return ImageFont.load_default(size=size)
-
-
 def render(label):
     """Landscape preview: paper length x 96-dot printable head width."""
-    image = Image.new("L", (round(label["length_mm"] * DPI / 25.4), HEAD_DOTS), 255)
+    size = (round(label["length_mm"] * DPI / 25.4), HEAD_DOTS)
     if "image" in label:
-        return render_image(label, image.size)
-    draw = ImageDraw.Draw(image)
-    for size in range(72, 7, -1):
-        face = font(size)
-        box = draw.multiline_textbbox((0, 0), label["text"], font=face, spacing=3, align="center")
-        width, height = box[2] - box[0], box[3] - box[1]
-        if width <= image.width - 12 and height <= image.height - 12:
-            draw.multiline_text(((image.width - width) / 2 - box[0],
-                                 (image.height - height) / 2 - box[1]),
-                                label["text"], font=face, fill=0, spacing=3, align="center")
-            return image.point(lambda p: 255 if p >= 128 else 0, mode="1")
-    raise ValueError("Text does not fit. Shorten it or add line breaks.")
+        return render_image(label, size)
+    return render_text(label, size, DPI)
 
 
 def render_image(label, size):
