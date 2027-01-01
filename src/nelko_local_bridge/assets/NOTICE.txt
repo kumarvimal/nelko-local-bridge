@@ -111,3 +111,15 @@ The bridge resizes and converts artwork to monochrome when preparing labels.
 If you share adapted artwork, credit OpenMoji, indicate changes, and use the
 same license as required by CC BY-SA 4.0. This asset license applies to the
 artwork, not to the bridge source code or your uploaded images.
+
+Typed Unicode emoji — OpenMoji 17.0.0
+
+openmoji-emoji-72.zip is the unmodified OpenMoji 17.0.0 black 72 × 72 PNG
+release archive, used for offline Unicode emoji rendering, including combined
+sequences. It is designed by OpenMoji and licensed under CC BY-SA 4.0, with
+the same attribution and full license above. The bridge resizes the artwork
+and converts it to monochrome only when preparing a label.
+
+Source: https://github.com/hfg-gmuend/openmoji/releases/download/17.0.0/openmoji-72x72-black.zip
+SHA-256: b025bc2de99018c1438d6542a94541d537f9c8fd06f88b1d565c667056cbad4e
+Source metadata is included in emoji.json.

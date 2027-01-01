@@ -6,6 +6,7 @@ import re
 from PIL import Image, ImageDraw, ImageOps
 
 from . import library
+from .emoji_art import artwork as emoji_artwork, split_emoji
 from .text_render import font, text_settings
 
 MARKS = {"bold", "italic", "underline"}
@@ -105,20 +106,28 @@ def _tokens(document, options, pixels, dpi, draw):
                 face = font(pixels, options["font_family"], options["bold"] or "bold" in marks,
                             options["italic"] or "italic" in marks)
                 underline = options["underline"] or "underline" in marks
-                for text in re.findall(r"\n|[^\S\n]+|[^\s]+", node["text"]):
-                    if text == "\n":
-                        yield None
+                for span, emoji_asset in split_emoji(node["text"]):
+                    if emoji_asset:
+                        rule_y = max(1, round(face.getmetrics()[1] * .6)) if underline else None
+                        thickness = max(1, round(pixels / 16))
+                        yield {"emoji": emoji_asset, "width": pixels, "top": -pixels,
+                               "bottom": rule_y + thickness if rule_y is not None else 0,
+                               "rule_y": rule_y, "thickness": thickness}
                         continue
-                    text = text.replace("\t", "    ").replace("\r", "")
-                    if not text:
-                        continue
-                    box = draw.textbbox((0, 0), text, font=face, anchor="ls")
-                    rule_y = max(1, round(face.getmetrics()[1] * .6)) if underline and text.strip() else None
-                    thickness = max(1, round(pixels / 16))
-                    yield {"text": text, "face": face, "width": max(math.ceil(face.getlength(text)), box[2]) - min(0, box[0]),
-                           "bearing": min(0, box[0]), "top": box[1],
-                           "bottom": max(box[3], rule_y + thickness if rule_y is not None else box[3]),
-                           "rule_y": rule_y, "thickness": thickness}
+                    for text in re.findall(r"\n|[^\S\n]+|[^\s]+", span):
+                        if text == "\n":
+                            yield None
+                            continue
+                        text = text.replace("\t", "    ").replace("\r", "")
+                        if not text:
+                            continue
+                        box = draw.textbbox((0, 0), text, font=face, anchor="ls")
+                        rule_y = max(1, round(face.getmetrics()[1] * .6)) if underline and text.strip() else None
+                        thickness = max(1, round(pixels / 16))
+                        yield {"text": text, "face": face, "width": max(math.ceil(face.getlength(text)), box[2]) - min(0, box[0]),
+                               "bearing": min(0, box[0]), "top": box[1],
+                               "bottom": max(box[3], rule_y + thickness if rule_y is not None else box[3]),
+                               "rule_y": rule_y, "thickness": thickness}
 
 
 def _layout(tokens, max_width, base, spacing, wrap):
@@ -127,7 +136,7 @@ def _layout(tokens, max_width, base, spacing, wrap):
 
     def finish():
         nonlocal row, width
-        visible = any("node" in token or token.get("text", "").strip() for token in row)
+        visible = any("node" in token or "emoji" in token or token.get("text", "").strip() for token in row)
         top = min(token["top"] for token in row) if visible else -ascent
         bottom = max(token["bottom"] for token in row) if visible else descent
         rows.append((row, width, top, bottom))
@@ -185,11 +194,13 @@ def render_document(label, size, dpi):
                     tile = Image.new("RGBA", (token["width"], token["width"]), "white")
                     tile.alpha_composite(picture, ((tile.width - picture.width) // 2, (tile.height - picture.height) // 2))
                     canvas.paste(tile.convert("L"), (round(x), round(baseline - token["width"])))
+            elif "emoji" in token:
+                canvas.paste(emoji_artwork(token["emoji"], token["width"]), (round(x), round(baseline - token["width"])))
             else:
                 draw.text((x - token["bearing"], baseline), token["text"], font=token["face"], fill=0, anchor="ls")
-                if token["rule_y"] is not None:
-                    line_y = baseline + token["rule_y"]
-                    draw.rectangle((x, line_y, x + max(0, token["width"] - 1), line_y + token["thickness"] - 1), fill=0)
+            if token.get("rule_y") is not None:
+                line_y = baseline + token["rule_y"]
+                draw.rectangle((x, line_y, x + max(0, token["width"] - 1), line_y + token["thickness"] - 1), fill=0)
             x += token["width"]
         y += bottom - top + options["line_spacing"]
     return canvas.point(lambda p: 255 if p >= 128 else 0, mode="1")

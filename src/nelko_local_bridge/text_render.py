@@ -6,6 +6,8 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
+from .emoji_art import split_emoji
+
 FONT_FAMILIES = {"sans": ("Arial", "DejaVuSans"),
                  "serif": ("Times New Roman", "DejaVuSerif"),
                  "mono": ("Courier New", "DejaVuSansMono")}
@@ -87,6 +89,12 @@ def layout(draw, text, face, spacing, align, underline):
 
 
 def render_text(label, size, dpi):
+    if any(asset for _, asset in split_emoji(label["text"])):
+        # Share inline layout with the web editor, including legacy CLI labels.
+        from .rich_text import render_document
+        document = {"type": "doc", "content": [{"type": "paragraph", "content": [
+            {"type": "text", "text": label["text"]}]}]}
+        return render_document({**label, "document": document}, size, dpi)
     image = Image.new("L", size, 255)
     draw = ImageDraw.Draw(image)
     options = text_settings(label)

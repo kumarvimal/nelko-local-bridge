@@ -123,6 +123,21 @@ gap; CLI: `--line-spacing`). Defaults are sans, automatic size, plain text,
 center alignment, and a 3-dot gap. macOS uses the local Arial, Times New Roman
 and Courier New fonts; Linux uses DejaVu from `fonts-dejavu-core`.
 
+## Typed emoji
+
+Type or paste emoji directly into text, for example `🦁 lion`, `👍🏽` or `👩‍🚀`.
+The preview and printer use bundled monochrome OpenMoji 17.0 artwork, including
+flags, skin-tone variants and joined emoji sequences. Emoji scale with the text
+size and work in the web editor, CLI and API, including text mixed with library
+images. No system emoji font or internet connection is needed while printing.
+The editor may show your device's colored emoji; the print preview shows the
+exact black-and-white result. Coverage follows the bundled OpenMoji release.
+
+All emoji artwork is by [OpenMoji](https://openmoji.org/), licensed under CC BY-SA
+4.0. [Attribution and source](src/nelko_local_bridge/assets/NOTICE.txt),
+[release metadata](src/nelko_local_bridge/assets/emoji.json) and the
+[full license](src/nelko_local_bridge/assets/OPENMOJI-LICENSE.txt) are included.
+
 ## Mix library images with text
 
 Place the cursor in the editor and choose **+ Image**. Selecting a library image
